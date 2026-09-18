@@ -8,7 +8,7 @@
 
 PY ?= conda run -n tdms python
 
-.PHONY: all deconv-summary filter mods identification clean
+.PHONY: all deconv-summary filter mods identification test clean
 
 all: deconv-summary filter mods identification
 
@@ -24,11 +24,20 @@ mods:
 	$(PY) src/modifications/mstopdiff_compare.py
 	$(PY) src/modifications/mstopdiff_unannotated.py
 
-# --- identification pipeline (needs the .tdReport in data/) ---
+# --- identification pipeline (needs the .tdReport in data/; go_enrichment also
+#     needs data/go/; precursor_snr needs data/flashdeconv/*_ms1.tsv and
+#     data/mzML_noise/) ---
 identification:
 	$(PY) src/identification/shared_proteoforms.py
 	$(PY) src/identification/proteoform_physiochemical_props.py
 	$(PY) src/identification/physiochemical_stats.py
+	$(PY) src/identification/go_enrichment.py
+	$(PY) src/identification/precursor_snr.py
+	$(PY) src/identification/precursor_snr_figure.py
+
+# Unit tests for the matching / enrichment helpers (synthetic data; no inputs needed).
+test:
+	$(PY) -m pytest tests -q
 
 # Remove generated outputs (figures + tables). Inputs under data/ are untouched.
 clean:

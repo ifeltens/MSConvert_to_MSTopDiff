@@ -36,3 +36,7 @@ Thumbs.db
 /results/tables/shared_proteoforms_wide.csv
 /results/tables/identification_membership.csv
 /results/tables/mstopdiff_peaks_annotated.csv
+/results/tables/precursor_snr_matched.csv
+
+# Test / tool caches
+.pytest_cache/

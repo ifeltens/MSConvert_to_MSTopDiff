@@ -15,12 +15,13 @@ analysis reproducible.
 ├── config/
 │   └── experimental_design.csv     # sample → cleanup/resuspension/include map
 ├── data/                           # all inputs — git-ignored; see data/README.md
-│   ├── raw/  mzML/  flashdeconv/
+│   ├── raw/  mzML/  mzML_noise/  flashdeconv/  go/
 │   └── *.tdReport
 ├── src/
 │   ├── deconvolution/              # FLASHDeconv mass deconvolution
 │   ├── modifications/              # MSTopDiff Δmass modification analysis
 │   └── identification/             # ProSightPD .tdReport identifications
+├── tests/                          # pytest unit tests (synthetic data)
 └── results/
     ├── figures/                    # publication figures (.pdf + .png), tracked
     └── tables/                     # summary/stat tables (bulky dumps git-ignored)
@@ -51,6 +52,10 @@ The code is grouped into three independent analysis pipelines under `src/`:
 | `proteoform_physiochemical_props.py` | Calculate biochemical properties (GRAVY, pI, aromaticity, instability) for FDR-confident proteoforms pulled directly from a ProSightPD `.tdReport`, labeled by cleanup condition. |
 | `physiochemical_stats.py` | Test whether the physiochemical property distributions (mass, pI, GRAVY) vary by cleanup method — by bead type and by condition — with effect sizes (shares the data pipeline of `proteoform_physiochemical_props.py`). |
 | `shared_proteoforms.py` | Compare identification scores of proteoforms shared across sample-cleanup conditions from a ProSightPD `.tdReport`. |
+| `go_enrichment.py` | Gene Ontology comparison of the proteins recovered by each cleanup method (goatools), with a focused test of membrane / transmembrane protein recovery. |
+| `precursor_snr.py` | Dataset-wide paired comparison of precursor (MS1) S/N and intensity for commonly identified proteoforms, bead cleanups vs MCW (identifications from the `.tdReport`, MS1 signal from FLASHDeconv, instrument S/N from the raw files). |
+| `precursor_snr_figure.py` | Per-proteoform companion figure to `precursor_snr.py`: ranked S/N changes, S/N vs intensity change, reproducibility across preparations, and the most consistent gainers / losers by name. |
+| `thermo_noise.py` | Reads the Orbitrap per-peak noise / baseline from a ThermoRawFileParser `--noiseData` mzML and returns the instrument (FreeStyle-style) S/N of a peak; imported by `precursor_snr.py`. |
 
 Each script reads inputs from `data/` and `config/` and writes figures/tables to
 `results/`, resolved relative to the repository root, so they can be run from
@@ -125,13 +130,22 @@ Steps marked **(external)** are run outside this repo; place their outputs under
 8. **(external)** ProSightPD search of the `.raw` files → the `.tdReport` in `data/`.
 9. `shared_proteoforms.py`, `proteoform_physiochemical_props.py`,
    `physiochemical_stats.py` — identification + physiochemical analysis.
+10. **(external, one-off)** Download the Gene Ontology resources into `data/go/`
+    (see [`data/README.md`](data/README.md)), then `go_enrichment.py` — GO /
+    membrane-protein comparison of the proteins recovered by each method.
+11. **(external)** Export MS1 scans with the instrument noise data using
+    ThermoRawFileParser (≥ 1.4.0) → `data/mzML_noise/` (command in
+    [`data/README.md`](data/README.md)), then `precursor_snr.py` — dataset-wide
+    precursor S/N comparison (also needs the `.tdReport` from step 8 and the
+    `*_ms1.tsv` tables from step 3).
 
-The Python steps (4, 5, 7, 9) can be run individually, or together once `data/`
+The Python steps (4, 5, 7, 9–11) can be run individually, or together once `data/`
 is populated:
 
 ```bash
 make all          # runs every Python step (override the interpreter with PY=...)
 make identification   # just the .tdReport analyses; see the Makefile for targets
+make test             # unit tests (synthetic data; no inputs required)
 ```
 
 `make` invokes `conda run -n tdms python …`; without `make`, run the commands
@@ -151,9 +165,14 @@ The published results were produced with:
 | matplotlib-venn | 1.1.2 |
 | seaborn | 0.13.2 |
 | Biopython | 1.87 |
+| goatools | 1.6.5 |
+| Gene Ontology (`go-basic.obo`) | releases/2026-07-26 |
+| GOA human annotations (`goa_human.gaf`) | generated 2026-05-21 |
+| UniProt transmembrane annotations (REST API) | fetched 2026-09-18 |
 | FLASHDeconv (OpenMS) | 3.5.0 |
 | MSConvert (ProteoWizard) | 3.0.25326-3a190dc |
 | MSTopDiff | 1.1.0 |
+| ThermoRawFileParser | 1.4.0 |
 | ProSightPD | 4.2 |
 
 Python package versions are pinned exactly in `environment.lock.yml`.
@@ -315,6 +334,132 @@ proteoforms.
 
 ```bash
 conda run -n tdms python src/identification/shared_proteoforms.py
+```
+
+---
+
+## GO comparison of recovered proteins (`go_enrichment.py`)
+
+Asks whether the cleanup methods recover different **classes of protein** — in
+particular whether the SDS-compatible bead workflows preferentially recover
+membrane proteins. Works at the protein level: a protein counts as recovered by a
+condition when any of its proteoforms has an FDR-confident PrSM there (the same
+identification set as `proteoform_physiochemical_props.py`, imported via
+`load_dataset()`). A proteoform consistent with several database entries counts
+towards each.
+
+1. **GO enrichment per condition** ([goatools](https://github.com/tanghaibao/goatools);
+   Fisher's exact test, Benjamini–Hochberg FDR, annotation counts propagated up the
+   ontology) against two backgrounds:
+   * `database` — every protein entry in the `.tdReport` search database: what
+     top-down proteomics of this lysate recovers at all;
+   * `study` — every protein identified by *any* condition: what one method
+     recovers preferentially over the others.
+2. **Focused membrane test.** Per condition, the fraction of proteins annotated
+   to GO *membrane* (GO:0016020, propagated) and the fraction with ≥ 1 UniProt
+   transmembrane segment. Because the per-method protein sets overlap heavily they
+   are not independent samples, so each bead condition is tested against MCW on
+   the **discordant** proteins only (those found by exactly one of the two
+   methods): Fisher's exact test of annotation × method, BH-corrected across the
+   bead conditions.
+
+### Inputs
+
+The shared `.tdReport` and design, plus `data/go/` (see
+[`data/README.md`](data/README.md)): `go-basic.obo`, `goa_human.gaf`, and
+`uniprot_topology.tsv`, which is fetched from the UniProt REST API on first run
+and cached (so later runs are offline and reproducible).
+
+### Outputs
+
+| File | Description |
+| ---- | ----------- |
+| `go_enrichment_results.csv` | Significant (FDR < 0.05) terms per condition × background, with counts and fold enrichment |
+| `go_membrane_summary.csv` | Per-condition annotation fractions + discordant-protein Fisher tests vs MCW |
+| `go_protein_annotations.csv` | One row per identified protein: annotation flags + per-condition presence |
+| `go_resources.csv` | Ontology / annotation versions used |
+| `fig_go_enrichment.{pdf,png}` | Cellular-component dot plot (database background) + membrane / transmembrane fraction per condition |
+
+### Running
+
+```bash
+conda run -n tdms python src/identification/go_enrichment.py
+```
+
+---
+
+## Dataset-wide precursor S/N (`precursor_snr.py`)
+
+Asks whether a difference in precursor signal-to-noise between cleanup methods is
+a **general** feature of the dataset or specific to individual proteins. The
+`.tdReport` carries no quantitative tables, so identifications come from the
+`.tdReport` and the MS1 signal from FLASHDeconv.
+
+* **S/N definitions.** Three readings are taken at each proteoform's apex MS1
+  scan. The **primary** one is the *instrument* S/N (`VendorSNR`): the Orbitrap
+  S/N, (intensity − baseline) / noise, of the tallest isotopic peak of the most
+  abundant charge state — the value FreeStyle displays on a peak, which is how
+  the manuscript's example was measured by hand. The per-peak noise and baseline
+  are read from a ThermoRawFileParser `--noiseData` mzML by `thermo_noise.py`.
+  FLASHDeconv's `MassSNR` (a whole-envelope S/N across all charge states) is
+  reported alongside as an independent definition, plus `SumIntensity`.
+* **Matching.** Each FDR-confident proteoform is mapped onto the spectrum-level
+  FLASHDeconv MS1 observations (`<stem>_ms1.tsv`, targets only) **of the same
+  run**: observed precursor mass ± `MASS_TOL_PPM` (10 ppm), allowing ±
+  `MAX_ISOTOPE_SHIFT` (1) isotope spacing for off-by-one monoisotopic assignments
+  between the two deconvolution engines, and retention time within ± `RT_TOL_MIN`
+  (1 min) of its fragmentation scan(s). The **apex** observation (highest
+  `SumIntensity`) supplies the S/N (`MassSNR`) and intensity. Spectrum-level
+  observations are used rather than the traced feature table because FLASHDeconv
+  does not assemble every detected mass into a feature.
+* **Comparison.** Paired, per proteoform: log2(bead / MCW) for every bead
+  condition, over proteoforms identified **and** MS1-matched in both runs.
+  Proteoforms that resolve to the same pair of MS1 observations (e.g. positional
+  isomers of one mass) are counted once. Two-sided Wilcoxon signed-rank vs 0,
+  BH-corrected across the bead conditions. The manuscript's example protein
+  (Acyl-CoA-binding protein, `EXAMPLE_ACCESSION`) is located within each
+  distribution (its log2 ratio and percentile).
+
+**Caveat:** there is one LC-MS run per condition, so replication is across
+proteoforms, not injections; the four resuspension buffers per bead type indicate
+whether a shift is reproducible across independent preparations.
+
+### Outputs
+
+| File | Description |
+| ---- | ----------- |
+| `precursor_snr_matched.csv` | One row per matched proteoform × condition (apex mass, RT, intensity, S/N, isotope shift, ppm error) |
+| `precursor_snr_match_rates.csv` | Identified vs MS1-matched proteoform counts per condition |
+| `precursor_snr_paired_summary.csv` | Per bead condition × metric: n, median/IQR log2 ratio, fraction improved, Wilcoxon p (raw + BH), example-protein ratio and percentile |
+| `fig_precursor_snr.{pdf,png}` | S/N scatter vs MCW for the two 0.5 % TFA bead datasets + log2-ratio distributions (S/N and intensity) for all bead conditions |
+
+### Per-proteoform figure (`precursor_snr_figure.py`)
+
+Reads `precursor_snr_matched.csv` (so run `precursor_snr.py` first) and asks how
+the instrument S/N differs **across** proteoforms rather than on average:
+
+| Panel | Shows |
+| ----- | ----- |
+| A, B | Every commonly identified proteoform ranked by its log2 S/N ratio (bead / MCW) for the two 0.5 % TFA bead datasets; ± 2-fold band shaded, shares gaining / losing > 2-fold annotated, example protein starred |
+| C | S/N change vs intensity change per proteoform (dashed = equal change), with Spearman ρ |
+| D | Spearman correlation of the per-proteoform S/N changes between the eight independent bead preparations |
+| E | The most consistent gainers and losers among proteoforms paired in ≥ `MIN_CONDITIONS` (6) of 8 preparations, by name |
+
+Proteoforms that resolve to the same MCW MS1 observation (e.g. two IDs of one
+mass) are one signal and are merged into a single row for panels D and E. Bead
+type keeps the manuscript colours wherever a mark stands for a bead type;
+log-ratios therefore use a purple–orange diverging scale (neutral midpoint)
+rather than red–blue, so a ratio's sign is never confused with a bead type.
+
+Outputs `fig_precursor_snr_proteoforms.{pdf,png}` and
+`precursor_snr_consistent_movers.csv` (every proteoform paired in ≥ 6
+preparations: n, median log2 ratio, preparations up, per-condition ratios).
+
+### Running
+
+```bash
+conda run -n tdms python src/identification/precursor_snr.py
+conda run -n tdms python src/identification/precursor_snr_figure.py
 ```
 
 ---

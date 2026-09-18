@@ -10,6 +10,33 @@ repositories, not GitHub. Recreate this layout locally to run the scripts.
 | `mzML/` | `.raw` converted to `.mzML` (MSConvert / ProteoWizard 3.0.25326-3a190dc) | derive from `raw/` |
 | `flashdeconv/` | FLASHDeconv feature/spectrum TSVs, plus `filtered/` and `mstopdiff/` subfolders | produced by `src/deconvolution/` + MSTopDiff |
 | `20250723_ifeltens_SP3_TDP_annotated_subsequence_2.tdReport` | ProSightPD identification report (SQLite) | ProSightPD search; **<ADD ACCESSION/DOI>** |
+| `go/` | Gene Ontology resources for `src/identification/go_enrichment.py` | see below |
+| `mzML_noise/` | MS1-only centroided mzML carrying the Orbitrap per-peak noise / baseline, for `src/identification/precursor_snr.py` | derive from `raw/` (below) |
+
+`mzML_noise/` is written by ThermoRawFileParser (1.4.0), one file per run:
+
+```bash
+ThermoRawFileParser -i data/raw/<run>.raw -o data/mzML_noise -f 1 -L 1 -N -m 0
+```
+
+(`-L 1` keeps MS1 only, `-N` adds the instrument noise data, `-f 1` writes mzML.)
+
+`go/` holds three files. Download the first two (the published analysis used GO
+release 2026-07-26 and GOA human annotations generated 2026-05-21; goatools reads
+the GAF uncompressed):
+
+```bash
+mkdir -p data/go && cd data/go
+curl -LO https://current.geneontology.org/ontology/go-basic.obo
+curl -LO https://current.geneontology.org/annotations/goa_human.gaf.gz && gzip -dk goa_human.gaf.gz
+```
+
+The third, `uniprot_topology.tsv` (`Accession`, `NumTransmembrane`, `FetchedOn`),
+is created by `go_enrichment.py` itself: it queries the UniProt REST API for
+transmembrane annotations on first run and caches the result here, so later runs
+are offline. The live API carries no release to pin, so each row records the date
+it was fetched (published analysis: 2026-09-18) and `go_resources.csv` reports it.
+Delete the file to refresh the annotations.
 
 Expected sub-structure under `flashdeconv/` (see `src/deconvolution/` and
 `src/modifications/` for how each is generated/consumed):
