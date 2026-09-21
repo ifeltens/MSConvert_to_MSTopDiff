@@ -34,6 +34,7 @@ identification:
 	$(PY) src/identification/go_enrichment.py
 	$(PY) src/identification/precursor_snr.py
 	$(PY) src/identification/precursor_snr_figure.py
+	$(PY) src/identification/snr_manuscript_figures.py
 
 # Unit tests for the matching / enrichment helpers (synthetic data; no inputs needed).
 test:

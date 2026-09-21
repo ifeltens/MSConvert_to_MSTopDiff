@@ -6,7 +6,8 @@ import zlib
 import numpy as np
 import pytest
 
-from thermo_noise import ScanPeaks, peak_snr, read_scans, top_charge_state_peak
+from thermo_noise import (ScanPeaks, peak_snr, read_scans, read_tic,
+                          top_charge_state_peak)
 
 ARRAY_NAMES = {"mz": "m/z array", "intensity": "intensity array",
                "noise": "sampled noise intensity array",
@@ -82,6 +83,33 @@ def test_read_scans_handles_many_unrequested_spectra(tmp_path):
 @pytest.mark.parametrize("peak_mzs", [float("nan"), None, "", "   "])
 def test_top_charge_state_peak_is_none_for_a_missing_peak_list(peak_mzs):
     assert top_charge_state_peak(peak_mzs, "1 2 ", "10 10 ") is None
+
+
+def tic_spectrum_xml(scan: int, level: int, minutes: float, tic: float) -> str:
+    return (f'<spectrum id="controllerType=0 controllerNumber=1 scan={scan}" index="0">'
+            f'<cvParam accession="MS:1000511" name="ms level" value="{level}"/>'
+            f'<cvParam accession="MS:1000285" name="total ion current" value="{tic}"/>'
+            f'<scanList><scan><cvParam accession="MS:1000016" name="scan start time" '
+            f'value="{minutes}"/></scan></scanList></spectrum>')
+
+
+def test_read_tic_returns_ms1_retention_times_and_total_ion_current(tmp_path):
+    path = write_mzml(tmp_path / "run.mzML", [
+        tic_spectrum_xml(1, 1, 0.5, 1e9),
+        tic_spectrum_xml(2, 2, 0.6, 5e6),      # MS2: not part of the MS1 trace
+        tic_spectrum_xml(3, 1, 0.7, 3e9)])
+
+    retention_time, tic = read_tic(path)
+
+    np.testing.assert_allclose(retention_time, [0.5, 0.7])
+    np.testing.assert_allclose(tic, [1e9, 3e9])
+
+
+def test_read_tic_rejects_a_file_without_ms1_spectra(tmp_path):
+    path = write_mzml(tmp_path / "run.mzML", [tic_spectrum_xml(2, 2, 0.6, 5e6)])
+
+    with pytest.raises(SystemExit, match="MS1"):
+        read_tic(path)
 
 
 def test_peak_snr_is_baseline_corrected_intensity_over_noise():

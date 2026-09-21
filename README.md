@@ -55,6 +55,7 @@ The code is grouped into three independent analysis pipelines under `src/`:
 | `go_enrichment.py` | Gene Ontology comparison of the proteins recovered by each cleanup method (goatools), with a focused test of membrane / transmembrane protein recovery. |
 | `precursor_snr.py` | Dataset-wide paired comparison of precursor (MS1) S/N and intensity for commonly identified proteoforms, bead cleanups vs MCW (identifications from the `.tdReport`, MS1 signal from FLASHDeconv, instrument S/N from the raw files). |
 | `precursor_snr_figure.py` | Per-proteoform companion figure to `precursor_snr.py`: ranked S/N changes, S/N vs intensity change, reproducibility across preparations, and the most consistent gainers / losers by name. |
+| `snr_manuscript_figures.py` | Assembles the two manuscript figures of the S/N analysis: main-text Figure 3 (MS1 TIC traces + S/N vs intensity, reproducibility, consistent movers) and the SI figure (raw per-run distributions incl. MCW over the paired ratios). |
 | `thermo_noise.py` | Reads the Orbitrap per-peak noise / baseline from a ThermoRawFileParser `--noiseData` mzML and returns the instrument (FreeStyle-style) S/N of a peak; imported by `precursor_snr.py`. |
 
 Each script reads inputs from `data/` and `config/` and writes figures/tables to
@@ -455,11 +456,47 @@ Outputs `fig_precursor_snr_proteoforms.{pdf,png}` and
 `precursor_snr_consistent_movers.csv` (every proteoform paired in ≥ 6
 preparations: n, median log2 ratio, preparations up, per-condition ratios).
 
+### Manuscript figures (`snr_manuscript_figures.py`)
+
+Assembles the two figures used in the manuscript from the panels above (it reuses
+their drawing functions, so the panels are identical to the working figures).
+
+**`fig3_lysate` — main text Figure 3**
+
+| Panel | Shows |
+| ----- | ----- |
+| A | MS1 total-ion chromatograms (0–40 min) of the three publication datasets (MCW, MagReSyn 0.5 % TFA, Cytiva 0.5 % TFA), read from each spectrum's scan-start-time / total-ion-current annotations in `data/mzML_noise/` by `thermo_noise.read_tic()` |
+| B | S/N change vs intensity change per commonly identified proteoform |
+| C | Spearman correlation of per-proteoform S/N changes between the eight bead preparations |
+| D | The most consistent gainers / losers across preparations, by name |
+
+Panel A draws three stacked axes sharing **one** x- and y-scale rather than
+offsetting three traces on a single axis, so every trace is read against true tick
+values. The shared limit comes from the tallest trace (the early injection peak),
+which is shown in full rather than clipped.
+
+**`figS_precursor_snr` — supporting information**
+
+| Panels | Show |
+| ------ | ---- |
+| A–C | **Raw** distributions of instrument S/N, FLASHDeconv S/N and apex MS1 intensity for every identified, MS1-matched proteoform in each of the nine runs, **including MCW** (log scale; n above each violin). Unpaired: each run contributes its own proteoforms |
+| D–F | The same three metrics as **paired** log2(bead / MCW) ratios over proteoforms identified in both runs |
+
+The working figures star the manuscript's example protein; the manuscript figures
+do not single it out (`MARK_EXAMPLE_PROTEIN = False`), though it still appears as an
+ordinary row of Figure 3D. Figure 3 is sized in inches (`FIG3_SIZE_IN`) so the
+heatmap rows just fit their 8 pt labels — font sizes are absolute, so resizing the
+figure resizes the panels without changing the text. Also writes
+`fig3_tic_traces.csv` (the whole-run traces; panel A shows the `TIC_XLIM_MIN`
+window) and `precursor_snr_raw_summary.csv` (per run × metric: n, median,
+quartiles).
+
 ### Running
 
 ```bash
 conda run -n tdms python src/identification/precursor_snr.py
 conda run -n tdms python src/identification/precursor_snr_figure.py
+conda run -n tdms python src/identification/snr_manuscript_figures.py
 ```
 
 ---

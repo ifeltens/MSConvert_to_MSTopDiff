@@ -34,6 +34,7 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MultipleLocator
 from scipy import stats
 
 from precursor_snr import (EXAMPLE_ACCESSION, EXAMPLE_LABEL, REFERENCE,
@@ -82,11 +83,34 @@ def ratio_matrix(matched: pd.DataFrame, conditions: list[str],
         cond: paired_log2_ratios(matched, REFERENCE, cond, deduplicate=False)
         .set_index("ChemicalProteoformId")[metric]
         for cond in conditions})[conditions]
-    reference = matched[matched["Condition"] == REFERENCE]
-    canonical = (reference.groupby("ObsIndex")["ChemicalProteoformId"]
-                 .transform("min").set_axis(reference["ChemicalProteoformId"]))
+    canonical = canonical_ids(matched)
     merged = wide.groupby(canonical.reindex(wide.index).to_numpy()).first()
     return merged.rename_axis("ChemicalProteoformId")
+
+
+def canonical_ids(matched: pd.DataFrame) -> pd.Series:
+    """Proteoform id -> id of its merged row: the lowest proteoform id sharing its
+    reference (MCW) MS1 observation."""
+    reference = matched[matched["Condition"] == REFERENCE]
+    return (reference.groupby("ObsIndex")["ChemicalProteoformId"].transform("min")
+            .set_axis(reference["ChemicalProteoformId"]))
+
+
+def merged_example_ids(matched: pd.DataFrame, example_ids: set[int]) -> set[int]:
+    """The example protein's ids PLUS the ids keying the merged rows they fall in,
+    so the example stays marked when a lower, non-example id keys its row."""
+    canonical = canonical_ids(matched)
+    return set(example_ids) | {int(canonical[pf]) for pf in example_ids
+                               if pf in canonical.index}
+
+
+def select_extremes(movers: pd.DataFrame, top_n: int) -> tuple[list, list]:
+    """(gainers, losers): up to top_n movers with the largest positive, and the
+    largest negative, median change. Selected by SIGN, never by position alone, so
+    a proteoform that went up can not be listed among the losers."""
+    gainers = movers[movers["median_log2"] > 0].head(top_n).index.tolist()
+    losers = movers[movers["median_log2"] < 0].tail(top_n).index.tolist()
+    return gainers, losers
 
 
 def consistent_movers(wide: pd.DataFrame, min_conditions: int) -> pd.DataFrame:
@@ -148,6 +172,7 @@ def draw_driver(ax, pairs_by_cond: dict, colours: dict[str, str],
                 example_ids: set[int]) -> None:
     """S/N change against intensity change, the two 0.5% TFA datasets overlaid."""
     lim = 0.0
+    star_labelled = False
     for cond in SCATTER_CONDITIONS:
         pairs = pairs_by_cond[cond].dropna(subset=[METRIC])
         rho = stats.spearmanr(pairs["Log2Intensity"], pairs[METRIC])[0]
@@ -155,16 +180,20 @@ def draw_driver(ax, pairs_by_cond: dict, colours: dict[str, str],
                    alpha=0.55, edgecolors="white", linewidths=0.3,
                    label=f"{cond}  (ρ = {rho:.2f})")
         example = pairs[pairs["ChemicalProteoformId"].isin(example_ids)]
-        ax.scatter(example["Log2Intensity"], example[METRIC], marker="*", s=110,
-                   color=INK, zorder=4)
+        if not example.empty:       # one legend entry, and none when nothing is marked
+            ax.scatter(example["Log2Intensity"], example[METRIC], marker="*", s=110,
+                       color=INK, zorder=4,
+                       label=None if star_labelled else EXAMPLE_LABEL)
+            star_labelled = True
         lim = max(lim, pairs[["Log2Intensity", METRIC]].abs().quantile(0.995).max())
-    ax.plot([-lim, lim], [-lim, lim], color=MUTED, lw=1, ls="--", zorder=1)
-    ax.text(0.97, 0.04, "dashed: S/N change = intensity change",
-            transform=ax.transAxes, ha="right", fontsize=8, color=MUTED)
+    ax.plot([-lim, lim], [-lim, lim], color=MUTED, lw=1, ls="--", zorder=1,
+            label="S/N change = intensity change")
     ax.axhline(0, color="0.8", lw=0.8, zorder=0)
     ax.axvline(0, color="0.8", lw=0.8, zorder=0)
     ax.set_xlim(-lim, lim)
     ax.set_ylim(-lim, lim)
+    for axis in (ax.xaxis, ax.yaxis):       # same ticks on both: the axes are equal
+        axis.set_major_locator(MultipleLocator(2))
     ax.set_xlabel("log$_2$ intensity ratio (bead / MCW)")
     ax.set_ylabel(METRIC_LABEL)
     ax.set_title("S/N change tracks recovered signal", fontsize=10, color=INK)
@@ -190,16 +219,19 @@ def draw_reproducibility(ax, wide: pd.DataFrame) -> None:
     ax.set_xticklabels(corr.columns, rotation=45, ha="right", fontsize=8)
     ax.set_yticklabels(corr.columns, fontsize=8)
     ax.tick_params(length=0)
-    ax.set_title("Same proteoforms shift in independent preps", fontsize=10,
-                 color=INK)
+    ax.set_title("Reproducibility across preparations", fontsize=10, color=INK)
     plt.colorbar(image, ax=ax, shrink=0.75, label="Spearman ρ of log$_2$ S/N ratios")
 
 
 def draw_movers(ax, wide: pd.DataFrame, movers: pd.DataFrame,
                 labels: pd.Series, example_ids: set[int]) -> None:
     """Named heatmap of the most consistent gainers (top) and losers (bottom)."""
-    n_top = min(HEATMAP_TOP_N, len(movers) // 2)
-    shown = list(movers.index[:n_top]) + [None] + list(movers.index[-n_top:])
+    gainers, losers = select_extremes(movers, HEATMAP_TOP_N)
+    if not gainers and not losers:
+        ax.set_title("No consistent movers", fontsize=10, color=INK)
+        ax.axis("off")
+        return
+    shown = gainers + [None] + losers
     matrix = np.array([wide.loc[pf].to_numpy(float) if pf is not None
                        else np.full(wide.shape[1], np.nan) for pf in shown])
     cmap = plt.get_cmap(DIVERGING_CMAP).with_extremes(bad="0.78")
@@ -229,26 +261,32 @@ def draw_movers(ax, wide: pd.DataFrame, movers: pd.DataFrame,
         f"≥ {MIN_CONDITIONS} of {wide.shape[1]} preps\n"
         f"({int(movers['all_up'].sum())} higher in every prep, "
         f"{int(movers['all_down'].sum())} lower in every prep; grey = not paired)",
-        fontsize=10, color=INK)
+        fontsize=10, color=INK, loc="right")   # extends back over the row labels
     plt.colorbar(image, ax=ax, shrink=0.5, extend="both", label=METRIC_LABEL)
 
 
-def main() -> None:
+def load_matched() -> tuple[pd.DataFrame, pd.DataFrame, set[int], pd.Series]:
+    """The matched table written by precursor_snr.py, plus per-proteoform
+    annotation, the example protein's proteoform ids and the row labels."""
     if not MATCHED.exists():
         raise SystemExit(f"{MATCHED} not found: run precursor_snr.py first")
     matched = pd.read_csv(MATCHED)
     if "VendorSNR" not in matched.columns:
         raise SystemExit(f"{MATCHED} has no VendorSNR column: re-run precursor_snr.py")
-
-    style_matplotlib()
-    colours = bead_conditions()
-    conditions = list(colours)
     per_pf = matched.groupby("ChemicalProteoformId").agg(
         Accession=("Accession", "first"), Description=("Description", "first"),
         Mass=("ObsMass", "median"))
     example_ids = set(per_pf.index[per_pf["Accession"].fillna("").str.split(",")
                                    .map(lambda acc: EXAMPLE_ACCESSION in acc)])
     labels = per_pf.apply(lambda r: short_label(r["Description"], r["Mass"]), axis=1)
+    return matched, per_pf, example_ids, labels
+
+
+def main() -> None:
+    matched, per_pf, example_ids, labels = load_matched()
+    style_matplotlib()
+    colours = bead_conditions()
+    conditions = list(colours)
 
     pairs_by_cond = {c: paired_log2_ratios(matched, REFERENCE, c)
                      for c in SCATTER_CONDITIONS}
@@ -274,7 +312,7 @@ def main() -> None:
     draw_reproducibility(ax_d, wide)
     panel_letter(ax_d, "D", x=-0.32)
     ax_e = fig.add_subplot(grid[:, 2])
-    draw_movers(ax_e, wide, movers, labels, example_ids)
+    draw_movers(ax_e, wide, movers, labels, merged_example_ids(matched, example_ids))
     panel_letter(ax_e, "E", x=-0.75)
     savefig(fig, "fig_precursor_snr_proteoforms")
     plt.close(fig)

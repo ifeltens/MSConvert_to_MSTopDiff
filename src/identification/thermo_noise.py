@@ -28,7 +28,7 @@ import re
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
-from typing import NamedTuple
+from typing import Iterator, NamedTuple
 
 import numpy as np
 
@@ -42,6 +42,10 @@ ARRAY_FIELDS = {
     "sampled noise baseline array": "baseline",
 }
 PEAK_TOL_PPM = 10.0
+# PSI-MS accessions of the per-spectrum annotations read_tic() uses.
+CV_MS_LEVEL = "MS:1000511"
+CV_TOTAL_ION_CURRENT = "MS:1000285"
+CV_SCAN_START_TIME = "MS:1000016"
 
 
 class ScanPeaks(NamedTuple):
@@ -65,10 +69,9 @@ def decode_array(element: ET.Element) -> tuple[str | None, np.ndarray]:
     return field, np.frombuffer(raw, "<f4" if "32-bit float" in names else "<f8")
 
 
-def read_scans(path: Path, scan_numbers: set[int]) -> dict[int, ScanPeaks]:
-    """Decode the requested scans of a noise-bearing mzML (streamed; spectra that
-    are not requested are skipped without decoding)."""
-    scans: dict[int, ScanPeaks] = {}
+def iter_spectra(path: Path) -> Iterator[ET.Element]:
+    """Stream the <spectrum> elements of an mzML one at a time. Each element is
+    released after the caller has handled it, so memory stays bounded."""
     spectrum_list = None
     for event, element in ET.iterparse(path, events=("start", "end")):
         if event == "start":
@@ -77,16 +80,44 @@ def read_scans(path: Path, scan_numbers: set[int]) -> dict[int, ScanPeaks]:
             continue
         if element.tag != f"{MZML_NS}spectrum":
             continue
-        found = SCAN_RE.search(element.get("id", ""))
-        if found and int(found.group(1)) in scan_numbers:
-            scans[int(found.group(1))] = decode_spectrum(element, path)
+        yield element
         # element.clear() alone leaves an empty node attached to the parent for
-        # every spectrum in the file; detach them so memory stays bounded.
+        # every spectrum in the file; detach them instead.
         if spectrum_list is not None:
             spectrum_list.clear()
         else:
             element.clear()
+
+
+def read_scans(path: Path, scan_numbers: set[int]) -> dict[int, ScanPeaks]:
+    """Decode the requested scans of a noise-bearing mzML (streamed; spectra that
+    are not requested are skipped without decoding)."""
+    scans: dict[int, ScanPeaks] = {}
+    for element in iter_spectra(path):
+        found = SCAN_RE.search(element.get("id", ""))
+        if found and int(found.group(1)) in scan_numbers:
+            scans[int(found.group(1))] = decode_spectrum(element, path)
     return scans
+
+
+def read_tic(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """MS1 total-ion chromatogram of a run: (retention time in minutes, TIC), read
+    from each spectrum's scan-start-time and total-ion-current annotations."""
+    times, currents = [], []
+    for element in iter_spectra(path):
+        params = {cv.get("accession"): cv.get("value")
+                  for cv in element.iter(f"{MZML_NS}cvParam")}
+        if params.get(CV_MS_LEVEL) != "1":
+            continue
+        if CV_SCAN_START_TIME not in params or CV_TOTAL_ION_CURRENT not in params:
+            raise SystemExit(f"{path} {element.get('id', '')}: spectrum has no "
+                             "scan start time / total ion current")
+        times.append(float(params[CV_SCAN_START_TIME]))
+        currents.append(float(params[CV_TOTAL_ION_CURRENT]))
+    if not times:
+        raise SystemExit(f"{path} contains no MS1 spectra")
+    order = np.argsort(times)
+    return np.asarray(times)[order], np.asarray(currents)[order]
 
 
 def decode_spectrum(element: ET.Element, path: Path) -> ScanPeaks:
