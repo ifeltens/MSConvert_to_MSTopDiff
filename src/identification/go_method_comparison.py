@@ -86,6 +86,8 @@ SHARE_PANELS = ["nucleosome", "cytosolic ribosome", "membrane", "mitochondrion"]
 HEATMAP_NAMESPACE = "cellular_component"
 HEATMAP_MAX_TERMS = 18
 HEATMAP_LIMIT = 1.5   # log2 colour limit; larger ratios (small terms) saturate
+# Font sizes (pt)
+FS_PANEL, FS_LABEL, FS_TICK, FS_TICK_SMALL, FS_CELL, FS_MARK = 16, 11, 9.5, 8.5, 8.5, 11
 # One-hue sequential (blue) and blue <-> red diverging with a gray midpoint.
 SURFACE, INK = "#fcfcfb", "#0b0b0b"
 SEQUENTIAL = LinearSegmentedColormap.from_list(
@@ -265,7 +267,8 @@ def run_contrasts(counts: pd.DataFrame, contrasts, members, godag) -> pd.DataFra
     cols = ["Contrast", "Weighting", "Namespace", "GO", "Name", "NGenes",
             "TestSharePct", "RefSharePct", "Log2ShareRatio", "MedianLog2Ratio",
             "RestMedianLog2Ratio", "RankBiserial", "P", "FDR"]
-    return out[cols].sort_values(["Contrast", "Weighting", "Namespace", "P"])
+    # GO id breaks P ties so the table is identical from run to run
+    return out[cols].sort_values(["Contrast", "Weighting", "Namespace", "P", "GO"])
 
 
 # --- figure -----------------------------------------------------------------
@@ -290,6 +293,12 @@ def heatmap_terms(results: pd.DataFrame, members: dict[str, frozenset[str]],
     return chosen
 
 
+def panel_label(ax, letter: str, x: float, y: float = 1.02) -> None:
+    """Bold panel letter at (x, y) in axes coordinates."""
+    ax.text(x, y, letter, transform=ax.transAxes, fontsize=FS_PANEL,
+            fontweight="bold", ha="left", va="bottom")
+
+
 def draw_concordance(ax, jac: pd.DataFrame, rho: pd.DataFrame) -> None:
     """Upper triangle: Spearman of fold enrichment; lower: Jaccard of term sets."""
     order = list(jac.index)
@@ -303,18 +312,18 @@ def draw_concordance(ax, jac: pd.DataFrame, rho: pd.DataFrame) -> None:
         for j in range(n):
             if i != j:
                 ax.text(j, i, f"{grid[i, j]:.2f}", ha="center", va="center",
-                        fontsize=6.5, color="white" if grid[i, j] > 0.8 else INK)
+                        fontsize=FS_CELL, color="white" if grid[i, j] > 0.8 else INK)
     ax.set_xticks(range(n))
-    ax.set_xticklabels(order, rotation=45, ha="right", fontsize=7.5)
+    ax.set_xticklabels(order, rotation=45, ha="right", fontsize=FS_TICK)
     ax.set_yticks(range(n))
-    ax.set_yticklabels(order, fontsize=7.5)
+    ax.set_yticklabels(order, fontsize=FS_TICK)
     ax.tick_params(length=0)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title("A  Same enriched terms?  upper: Spearman ρ of fold enrichment;\n"
-                 "    lower: Jaccard of significant terms (vs search database)",
-                 fontsize=9, loc="left")
-    plt.colorbar(im, ax=ax, shrink=0.7, label="similarity")
+    panel_label(ax, "A", x=-0.42)
+    cbar = plt.colorbar(im, ax=ax, shrink=0.7)
+    cbar.set_label("similarity", fontsize=FS_LABEL)
+    cbar.ax.tick_params(labelsize=FS_TICK)
 
 
 def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame) -> None:
@@ -324,39 +333,39 @@ def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame) -> None:
     for k, (ax, label) in enumerate(zip(axes, SHARE_PANELS)):
         sub = shares[shares["Term"] == label].set_index("Condition").reindex(meta["Condition"])
         ax.vlines(x, sub["pct_genes"], sub["pct_proteoforms"], color="0.75", lw=1.5)
-        ax.scatter(x, sub["pct_genes"], s=36, facecolors=SURFACE, edgecolors=colours,
+        ax.scatter(x, sub["pct_genes"], s=44, facecolors=SURFACE, edgecolors=colours,
                    linewidths=1.5, zorder=3)
-        ax.scatter(x, sub["pct_proteoforms"], s=36, c=colours, edgecolors=SURFACE,
+        ax.scatter(x, sub["pct_proteoforms"], s=44, c=colours, edgecolors=SURFACE,
                    linewidths=1, zorder=3)
-        ax.set_title(label, fontsize=8.5, loc="left")
+        ax.set_title(label, fontsize=FS_LABEL, loc="left")
         ax.set_ylim(0, max(sub["pct_genes"].max(), sub["pct_proteoforms"].max()) * 1.15)
         ax.set_xticks(x)
         bottom_row = k >= len(axes) - 2
         ax.set_xticklabels(meta["Condition"].tolist() if bottom_row else [],
-                           rotation=60, ha="right", fontsize=6.5)
+                           rotation=60, ha="right", fontsize=FS_TICK_SMALL)
+        ax.tick_params(axis="y", labelsize=FS_TICK)
         ax.grid(axis="y", color="0.92", lw=0.7)
         ax.set_axisbelow(True)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         if k % 2 == 0:
-            ax.set_ylabel("% of condition", fontsize=8)
+            ax.set_ylabel("% of condition", fontsize=FS_LABEL)
     # neutral legend keys: identity of the condition is carried by the x axis
-    keys = [plt.Line2D([], [], ls="", marker="o", ms=6, mfc=SURFACE, mec="0.35",
+    keys = [plt.Line2D([], [], ls="", marker="o", ms=7, mfc=SURFACE, mec="0.35",
                        mew=1.5, label="% of detected genes"),
-            plt.Line2D([], [], ls="", marker="o", ms=6, mfc="0.35", mec=SURFACE,
+            plt.Line2D([], [], ls="", marker="o", ms=7, mfc="0.35", mec=SURFACE,
                        label="% of proteoforms")]
-    axes[0].legend(handles=keys, frameon=False, fontsize=7, ncol=2,
-                   loc="lower left", bbox_to_anchor=(0.9, 1.12))
-    axes[0].annotate("B  Genes vs proteoforms", xy=(0, 1.2), xycoords="axes fraction",
-                     fontsize=9)
+    axes[0].legend(handles=keys, frameon=False, fontsize=FS_TICK, ncol=2,
+                   loc="lower left", bbox_to_anchor=(0.55, 1.12))
+    panel_label(axes[0], "B", x=-0.3, y=1.12)
 
 
 def draw_contrast_heatmap(ax, results: pd.DataFrame, terms: list[str],
                           contrasts: list[str]) -> None:
     """log2 (test / reference) share of proteoforms, proteoform-weighted test."""
+    panel_label(ax, "C", x=-0.14)
     if not terms:
         ax.set_axis_off()
-        ax.set_title("C  No cellular-component term tested in any contrast", loc="left")
         return
     idx = pd.MultiIndex.from_product([terms, contrasts])
     by = {w: results[(results["Weighting"] == w) & results["GO"].isin(terms)]
@@ -371,26 +380,23 @@ def draw_contrast_heatmap(ax, results: pd.DataFrame, terms: list[str],
             mark = ("*" if by["proteoforms"].loc[(term, contrast), "FDR"] < ALPHA else "") + \
                    ("+" if by["presence"].loc[(term, contrast), "FDR"] < ALPHA else "")
             if mark:
-                ax.text(j, i, mark, ha="center", va="center", fontsize=9, color=INK)
+                ax.text(j, i, mark, ha="center", va="center", fontsize=FS_MARK, color=INK)
     ax.set_xticks(range(len(contrasts)))
-    ax.set_xticklabels(contrasts, rotation=40, ha="right", fontsize=7.5)
+    ax.set_xticklabels(contrasts, rotation=40, ha="right", fontsize=FS_TICK)
     ax.set_yticks(range(len(terms)))
-    ax.set_yticklabels([names[t] for t in terms], fontsize=7.5)
+    ax.set_yticklabels([names[t] for t in terms], fontsize=FS_TICK)
     ax.tick_params(length=0)
-    ax.set_title("C  Method vs method, genes weighted by proteoforms (cellular "
-                 "component).  * FDR < 0.05 proteoform-weighted;  + FDR < 0.05 "
-                 "presence only;  blank: absent from one arm or < 5 genes",
-                 fontsize=9, loc="left")
-    plt.colorbar(im, ax=ax, shrink=0.8, extend="both",
-                 label="log$_2$ proteoform share (test / reference)")
+    cbar = plt.colorbar(im, ax=ax, shrink=0.8, extend="both")
+    cbar.set_label("log$_2$ proteoform share (test / reference)", fontsize=FS_LABEL)
+    cbar.ax.tick_params(labelsize=FS_TICK)
 
 
 def draw_figure(meta, jac, rho, shares, results, members, contrasts) -> None:
-    fig = plt.figure(figsize=(15, 12))
+    fig = plt.figure(figsize=(16, 13))
     outer = fig.add_gridspec(2, 2, height_ratios=[1, 1.05], width_ratios=[1, 1.15],
-                             hspace=0.45, wspace=0.25)
+                             hspace=0.5, wspace=0.3)
     draw_concordance(fig.add_subplot(outer[0, 0]), jac, rho)
-    inner = outer[0, 1].subgridspec(2, 2, hspace=0.3, wspace=0.25)
+    inner = outer[0, 1].subgridspec(2, 2, hspace=0.3, wspace=0.3)
     draw_share_panels([fig.add_subplot(inner[i // 2, i % 2]) for i in range(4)],
                       shares, meta)
     draw_contrast_heatmap(fig.add_subplot(outer[1, :]), results,
