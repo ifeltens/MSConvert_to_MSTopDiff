@@ -24,14 +24,15 @@ mods:
 	$(PY) src/modifications/mstopdiff_compare.py
 	$(PY) src/modifications/mstopdiff_unannotated.py
 
-# --- identification pipeline (needs the .tdReport in data/; go_enrichment also
-#     needs data/go/; precursor_snr needs data/flashdeconv/*_ms1.tsv and
+# --- identification pipeline (needs the .tdReport in data/; go_enrichment and
+#     go_method_comparison also need data/go/; precursor_snr needs data/flashdeconv/*_ms1.tsv and
 #     data/mzML_noise/) ---
 identification:
 	$(PY) src/identification/shared_proteoforms.py
 	$(PY) src/identification/proteoform_physiochemical_props.py
 	$(PY) src/identification/physiochemical_stats.py
 	$(PY) src/identification/go_enrichment.py
+	$(PY) src/identification/go_method_comparison.py
 	$(PY) src/identification/precursor_snr.py
 	$(PY) src/identification/precursor_snr_figure.py
 	$(PY) src/identification/snr_manuscript_figures.py

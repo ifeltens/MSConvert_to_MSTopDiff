@@ -53,6 +53,7 @@ The code is grouped into three independent analysis pipelines under `src/`:
 | `physiochemical_stats.py` | Test whether the physiochemical property distributions (mass, pI, GRAVY) vary by cleanup method — by bead type and by condition — with effect sizes (shares the data pipeline of `proteoform_physiochemical_props.py`). |
 | `shared_proteoforms.py` | Compare identification scores of proteoforms shared across sample-cleanup conditions from a ProSightPD `.tdReport`. |
 | `go_enrichment.py` | Gene Ontology comparison of the proteins recovered by each cleanup method (goatools), with a focused test of membrane / transmembrane protein recovery. |
+| `go_method_comparison.py` | Method-vs-method GO comparison: do the methods enrich the same terms (overlap / correlation of their database-background enrichments), and do they recover different proportions of a term once genes are weighted by their number of proteoforms. |
 | `precursor_snr.py` | Dataset-wide paired comparison of precursor (MS1) S/N and intensity for commonly identified proteoforms, bead cleanups vs MCW (identifications from the `.tdReport`, MS1 signal from FLASHDeconv, instrument S/N from the raw files). |
 | `precursor_snr_figure.py` | Per-proteoform companion figure to `precursor_snr.py`: ranked S/N changes, S/N vs intensity change, reproducibility across preparations, and the most consistent gainers / losers by name. |
 | `snr_manuscript_figures.py` | Assembles the two manuscript figures of the S/N analysis: main-text Figure 3 (MS1 TIC traces + S/N vs intensity, reproducibility, consistent movers) and the SI figure (raw per-run distributions incl. MCW over the paired ratios). |
@@ -133,7 +134,8 @@ Steps marked **(external)** are run outside this repo; place their outputs under
    `physiochemical_stats.py` — identification + physiochemical analysis.
 10. **(external, one-off)** Download the Gene Ontology resources into `data/go/`
     (see [`data/README.md`](data/README.md)), then `go_enrichment.py` — GO /
-    membrane-protein comparison of the proteins recovered by each method.
+    membrane-protein comparison of the proteins recovered by each method, and
+    `go_method_comparison.py` — method-vs-method, proteoform-weighted GO comparison.
 11. **(external)** Export MS1 scans with the instrument noise data using
     ThermoRawFileParser (≥ 1.4.0) → `data/mzML_noise/` (command in
     [`data/README.md`](data/README.md)), then `precursor_snr.py` — dataset-wide
@@ -385,6 +387,51 @@ and cached (so later runs are offline and reproducible).
 
 ```bash
 conda run -n tdms python src/identification/go_enrichment.py
+```
+
+---
+
+## Method-vs-method GO comparison (`go_method_comparison.py`)
+
+`go_enrichment.py` tests each method's protein set against a background. This
+script compares the methods **with each other**, two ways:
+
+* **A. Do the methods enrich the same terms?** Each condition is tested against
+  the search database (goatools, as above, keeping every tested term). Methods are
+  then compared by the Jaccard overlap of their significantly enriched terms and
+  by the Spearman correlation of fold enrichment over every term enriched
+  anywhere. Significance depends on list size, so the correlation is the
+  power-independent view.
+* **B. Proteoform-weighted contrasts.** Set-based enrichment counts a histone
+  gene with 70 proteoforms the same as a protein seen once, although histones are
+  about half of all identified proteoforms. Here each gene carries its number of
+  distinct FDR-confident proteoforms per condition. For each contrast (every bead
+  condition vs MCW; pooled MagReSyn vs Cytiva; pooled TFA vs FA), each gene gets
+  the log2 ratio of its share of the two arms' proteoforms (pseudocount 1), and
+  every GO term with ≥ 5 genes is tested with a two-sided Mann–Whitney test of its
+  genes' ratios against the other genes (a competitive gene-set test; BH FDR per
+  contrast × namespace). The same test is repeated with presence/absence in place
+  of proteoform counts, to show what the weighting changes.
+
+Caveats: one run per condition, so the test is between genes, not replicates,
+and correlated genes within a term (e.g. histone variants) make competitive
+tests anti-conservative. Read the FDRs as a ranking and the proteoform-share
+columns as the effect size.
+
+### Outputs
+
+| File | Description |
+| ---- | ----------- |
+| `go_term_concordance.csv` | Per condition pair: Jaccard of significant terms, Spearman of fold enrichment |
+| `go_term_sharing.csv` | Per term enriched anywhere: which conditions and how many |
+| `go_method_contrasts.csv` | Every tested term × contrast × weighting: proteoform share of each arm, rank-biserial effect, P, FDR |
+| `go_proteoform_share.csv` | % of detected genes vs % of proteoforms per condition for selected terms (nucleosome, ribosome, membrane, …) |
+| `fig_go_method_comparison.{pdf,png}` | (A) term-concordance matrix, (B) genes vs proteoforms per condition, (C) contrast heatmap |
+
+### Running
+
+```bash
+conda run -n tdms python src/identification/go_method_comparison.py
 ```
 
 ---
