@@ -1,0 +1,17 @@
+Metric,Condition,mean_rank,median,n
+instrument S/N,MagReSyn 0.5% TFA,4.4218,72.5645,147
+instrument S/N,MagReSyn 2% TFA,5.8844,92.2495,147
+instrument S/N,MagReSyn 10% FA,4.5986,77.3163,147
+instrument S/N,MagReSyn 20% FA,3.102,53.6467,147
+instrument S/N,Cytiva 0.5% TFA,4.9252,75.4605,147
+instrument S/N,Cytiva 2% TFA,4.8912,69.0731,147
+instrument S/N,Cytiva 10% FA,4.1633,64.1787,147
+instrument S/N,Cytiva 20% FA,4.0136,73.3627,147
+apex MS1 intensity,MagReSyn 0.5% TFA,5.7415,478777440.0,147
+apex MS1 intensity,MagReSyn 2% TFA,4.2585,373247040.0,147
+apex MS1 intensity,MagReSyn 10% FA,5.4082,474364160.0,147
+apex MS1 intensity,MagReSyn 20% FA,5.6054,557158400.0,147
+apex MS1 intensity,Cytiva 0.5% TFA,5.6803,334155712.0,147
+apex MS1 intensity,Cytiva 2% TFA,2.5578,209157088.0,147
+apex MS1 intensity,Cytiva 10% FA,3.4218,209050640.0,147
+apex MS1 intensity,Cytiva 20% FA,3.3265,177864752.0,147

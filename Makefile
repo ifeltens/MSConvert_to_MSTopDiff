@@ -36,6 +36,7 @@ identification:
 	$(PY) src/identification/precursor_snr.py
 	$(PY) src/identification/precursor_snr_figure.py
 	$(PY) src/identification/snr_manuscript_figures.py
+	$(PY) src/identification/bead_comparison.py
 
 # Unit tests for the matching / enrichment helpers (synthetic data; no inputs needed).
 test:

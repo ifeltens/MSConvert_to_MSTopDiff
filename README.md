@@ -57,6 +57,7 @@ The code is grouped into three independent analysis pipelines under `src/`:
 | `precursor_snr.py` | Dataset-wide paired comparison of precursor (MS1) S/N and intensity for commonly identified proteoforms, bead cleanups vs MCW (identifications from the `.tdReport`, MS1 signal from FLASHDeconv, instrument S/N from the raw files). |
 | `precursor_snr_figure.py` | Per-proteoform companion figure to `precursor_snr.py`: ranked S/N changes, S/N vs intensity change, reproducibility across preparations, and the most consistent gainers / losers by name. |
 | `snr_manuscript_figures.py` | Assembles the two manuscript figures of the S/N analysis: main-text Figure 3 (MS1 TIC traces + S/N vs intensity, reproducibility, consistent movers) and the SI figure (raw per-run distributions incl. MCW over the paired ratios). |
+| `bead_comparison.py` | Bead-vs-bead comparison of precursor S/N and intensity: Friedman test across the eight bead preparations with Kendall's W, and every pairwise paired comparison with the rank-biserial effect size. |
 | `thermo_noise.py` | Reads the Orbitrap per-peak noise / baseline from a ThermoRawFileParser `--noiseData` mzML and returns the instrument (FreeStyle-style) S/N of a peak; imported by `precursor_snr.py`. |
 
 Each script reads inputs from `data/` and `config/` and writes figures/tables to
@@ -544,6 +545,44 @@ quartiles).
 conda run -n tdms python src/identification/precursor_snr.py
 conda run -n tdms python src/identification/precursor_snr_figure.py
 conda run -n tdms python src/identification/snr_manuscript_figures.py
+```
+
+---
+
+## Bead-vs-bead comparison (`bead_comparison.py`)
+
+`precursor_snr.py` compares every bead preparation with MCW; this script compares
+the eight bead preparations **with one another**, reusing its matched table.
+Because hundreds of paired proteoforms make even small differences significant,
+every test is reported with an effect size:
+
+* **Friedman test** across the preparations on the proteoforms measured in
+  *every* one of them (complete cases), with **Kendall's W** — the agreement
+  between proteoforms on how the preparations rank (0 = none, 1 = identical
+  ranking; ≈ 0.1 small, 0.3 moderate, 0.5 strong). Mean rank per preparation is
+  reported alongside.
+* **Every pair** of preparations, paired per proteoform over the proteoforms
+  identified in both: median fold with IQR, fraction of proteoforms higher,
+  two-sided Wilcoxon signed-rank (BH-corrected within a metric) and the
+  **matched-pairs rank-biserial correlation** *r* — the paired analogue of the
+  Cliff's δ used in `physiochemical_stats.py` (|r| < 0.1 negligible, < 0.3 small,
+  < 0.5 medium, otherwise large).
+
+Both are run for the instrument S/N and the apex MS1 intensity. The one-run-per-
+condition caveat of `precursor_snr.py` applies: differences of tens of percent
+between two preparations are within plausible run-to-run variation.
+
+| File | Description |
+| ---- | ----------- |
+| `precursor_snr_bead_friedman.csv` | One row per metric: n, k, Friedman χ², p, Kendall's W |
+| `precursor_snr_bead_ranks.csv` | Per metric × preparation: mean rank and median over the complete cases |
+| `precursor_snr_bead_pairwise.csv` | Per metric × pair (A, B): paired summary of B / A with effect size |
+
+The console report re-expresses the pairs involving `FOCUS` (MagReSyn 0.5 % TFA)
+as other / focus.
+
+```bash
+conda run -n tdms python src/identification/bead_comparison.py
 ```
 
 ---
