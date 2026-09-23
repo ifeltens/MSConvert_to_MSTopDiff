@@ -1,0 +1,49 @@
+File,Date,Cleanup,Resuspension,Analyte,Myoglobin_ng,Trypsinogen_ng,Total_ng,Replicate
+20260909_ifeltens_MCW_Myo_600_1.raw,2026-09-09,MCW,0.5% TFA,Myoglobin,600,0,600,1
+20260909_ifeltens_MCW_Myo_600_2.raw,2026-09-09,MCW,0.5% TFA,Myoglobin,600,0,600,2
+20260909_ifeltens_MCW_Myo_600_3.raw,2026-09-09,MCW,0.5% TFA,Myoglobin,600,0,600,3
+20260909_ifeltens_MCW_Myo_600_4.raw,2026-09-09,MCW,0.5% TFA,Myoglobin,600,0,600,4
+20260910_ifeltens_Beads_Myo_600_1.raw,2026-09-10,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,600,0,600,1
+20260910_ifeltens_Beads_Myo_600_2.raw,2026-09-10,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,600,0,600,2
+20260910_ifeltens_Beads_Myo_600_3.raw,2026-09-10,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,600,0,600,3
+20260910_ifeltens_Beads_Myo_600_4.raw,2026-09-10,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,600,0,600,4
+20260911_ifeltens_Beads_Myo_400_1.raw,2026-09-11,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,400,0,400,1
+20260911_ifeltens_Beads_Myo_400_2.raw,2026-09-11,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,400,0,400,2
+20260911_ifeltens_Beads_Myo_400_3.raw,2026-09-11,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,400,0,400,3
+20260911_ifeltens_Beads_Myo_400_4.raw,2026-09-11,MagReSyn Hydroxyl,0.5% TFA,Myoglobin,400,0,400,4
+20260911_ifeltens_MCW_Myo_400_1.raw,2026-09-11,MCW,0.5% TFA,Myoglobin,400,0,400,1
+20260911_ifeltens_MCW_Myo_400_2.raw,2026-09-11,MCW,0.5% TFA,Myoglobin,400,0,400,2
+20260911_ifeltens_MCW_Myo_400_3.raw,2026-09-11,MCW,0.5% TFA,Myoglobin,400,0,400,3
+20260911_ifeltens_MCW_Myo_400_4.raw,2026-09-11,MCW,0.5% TFA,Myoglobin,400,0,400,4
+20260912_ifeltens_Beads_Tryp_400_1.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,400,400,1
+20260912_ifeltens_Beads_Tryp_400_2.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,400,400,2
+20260912_ifeltens_Beads_Tryp_400_3.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,400,400,3
+20260912_ifeltens_Beads_Tryp_400_4.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,400,400,4
+20260912_ifeltens_Beads_Tryp_600_1.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,600,600,1
+20260912_ifeltens_Beads_Tryp_600_2.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,600,600,2
+20260912_ifeltens_Beads_Tryp_600_3.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,600,600,3
+20260912_ifeltens_Beads_Tryp_600_4.raw,2026-09-12,MagReSyn Hydroxyl,0.5% TFA,Trypsinogen,0,600,600,4
+20260912_ifeltens_MCW_Tryp_400_1.raw,2026-09-12,MCW,0.5% TFA,Trypsinogen,0,400,400,1
+20260912_ifeltens_MCW_Tryp_400_2.raw,2026-09-12,MCW,0.5% TFA,Trypsinogen,0,400,400,2
+20260912_ifeltens_MCW_Tryp_400_3.raw,2026-09-12,MCW,0.5% TFA,Trypsinogen,0,400,400,3
+20260912_ifeltens_MCW_Tryp_400_4.raw,2026-09-12,MCW,0.5% TFA,Trypsinogen,0,400,400,4
+20260913_ifeltens_Beads_46_MT_1.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,1
+20260913_ifeltens_Beads_46_MT_2.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,2
+20260913_ifeltens_Beads_46_MT_3.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,3
+20260913_ifeltens_Beads_46_MT_4.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,4
+20260913_ifeltens_Beads_64_MT_1.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,1
+20260913_ifeltens_Beads_64_MT_2.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,2
+20260913_ifeltens_Beads_64_MT_3.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,3
+20260913_ifeltens_Beads_64_MT_4.raw,2026-09-13,MagReSyn Hydroxyl,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,4
+20260913_ifeltens_MCW_46_MT_1.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,1
+20260913_ifeltens_MCW_46_MT_2.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,2
+20260913_ifeltens_MCW_46_MT_3.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,3
+20260913_ifeltens_MCW_46_MT_4.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,400,600,1000,4
+20260913_ifeltens_MCW_64_MT_1.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,1
+20260913_ifeltens_MCW_64_MT_2.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,2
+20260913_ifeltens_MCW_64_MT_3.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,3
+20260913_ifeltens_MCW_64_MT_4.raw,2026-09-13,MCW,0.5% TFA,Myoglobin + Trypsinogen,600,400,1000,4
+20260913_ifeltens_MCW_Tryp_600_1.raw,2026-09-13,MCW,0.5% TFA,Trypsinogen,0,600,600,1
+20260913_ifeltens_MCW_Tryp_600_2.raw,2026-09-13,MCW,0.5% TFA,Trypsinogen,0,600,600,2
+20260913_ifeltens_MCW_Tryp_600_3.raw,2026-09-13,MCW,0.5% TFA,Trypsinogen,0,600,600,3
+20260913_ifeltens_MCW_Tryp_600_4.raw,2026-09-13,MCW,0.5% TFA,Trypsinogen,0,600,600,4

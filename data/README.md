@@ -12,6 +12,7 @@ repositories, not GitHub. Recreate this layout locally to run the scripts.
 | `20250723_ifeltens_SP3_TDP_annotated_subsequence_2.tdReport` | ProSightPD identification report (SQLite) | ProSightPD search; **<ADD ACCESSION/DOI>** |
 | `go/` | Gene Ontology resources for `src/identification/go_enrichment.py` | see below |
 | `mzML_noise/` | MS1-only centroided mzML carrying the Orbitrap per-peak noise / baseline, for `src/identification/precursor_snr.py` | derive from `raw/` (below) |
+| `proteoquant/` | ProteoQuant quantification of the protein standards, plus `plots/` diagnostic figures | produced by ProteoQuant (below) |
 
 `mzML_noise/` is written by ThermoRawFileParser (1.4.0), one file per run:
 
@@ -49,4 +50,15 @@ flashdeconv/
 └── mstopdiff/<stem>_conf_mstopdiff.csv   # MSTopDiff exports of the above
 ```
 
-The sample-to-condition mapping lives in `config/experimental_design.csv`.
+`proteoquant/` is written by the `proteoquant quantify` command in the README's
+[protein-standards section](../README.md#running-proteoquant), run over all of
+`raw/`: `standards_charge_states.csv`, `standards_summary.csv`,
+`standards_quant_matrix.csv` and `standards_xic_traces.csv`, plus one
+self-contained HTML figure per (proteoform, run) under `plots/`. Selecting the
+study's 48 acquisitions is done by joining on `config/standards_design.csv`, not
+by staging a subset of the files, so `raw/` may hold runs the study does not use.
+ProteoQuant quantifies each acquisition independently, so which other files sit
+in the directory has no effect on the numbers.
+
+The sample-to-condition mapping lives in `config/experimental_design.csv`;
+the protein standards use `config/standards_design.csv` instead.

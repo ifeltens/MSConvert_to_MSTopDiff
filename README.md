@@ -13,21 +13,25 @@ analysis reproducible.
 ```
 .
 ├── config/
-│   └── experimental_design.csv     # sample → cleanup/resuspension/include map
+│   ├── experimental_design.csv     # sample → cleanup/resuspension/include map
+│   ├── standards_design.csv        # protein standards: sample → cleanup/analyte/load
+│   └── myo_tryp_targets.csv        # ProteoQuant target list for those standards
 ├── data/                           # all inputs — git-ignored; see data/README.md
 │   ├── raw/  mzML/  mzML_noise/  flashdeconv/  go/
+│   ├── proteoquant/                # ProteoQuant quantification of the standards
 │   └── *.tdReport
 ├── src/
 │   ├── deconvolution/              # FLASHDeconv mass deconvolution
 │   ├── modifications/              # MSTopDiff Δmass modification analysis
-│   └── identification/             # ProSightPD .tdReport identifications
+│   ├── identification/             # ProSightPD .tdReport identifications
+│   └── proteoquant/                # protein-standard quantification
 ├── tests/                          # pytest unit tests (synthetic data)
 └── results/
     ├── figures/                    # publication figures (.pdf + .png), tracked
     └── tables/                     # summary/stat tables (bulky dumps git-ignored)
 ```
 
-The code is grouped into three independent analysis pipelines under `src/`:
+The code is grouped into four independent analysis pipelines under `src/`:
 
 **`src/deconvolution/`** — FLASHDeconv mass deconvolution
 
@@ -59,6 +63,13 @@ The code is grouped into three independent analysis pipelines under `src/`:
 | `snr_manuscript_figures.py` | Assembles the two manuscript figures of the S/N analysis: main-text Figure 3 (MS1 TIC traces + S/N vs intensity, reproducibility, consistent movers) and the SI figure (raw per-run distributions incl. MCW over the paired ratios). |
 | `bead_comparison.py` | Bead-vs-bead comparison of precursor S/N and intensity: Friedman test across the eight bead preparations with Kendall's W, and every pairwise paired comparison with the rank-biserial effect size. |
 | `thermo_noise.py` | Reads the Orbitrap per-peak noise / baseline from a ThermoRawFileParser `--noiseData` mzML and returns the instrument (FreeStyle-style) S/N of a peak; imported by `precursor_snr.py`. |
+
+**`src/proteoquant/`** — protein-standard quantification (ProteoQuant)
+
+| Script | Purpose |
+| ------ | ------- |
+| `standards_abundance.py` | Recovered abundance of the myoglobin and trypsinogen standards across every cleanup condition, one point per preparation, summing a trimmed charge range so the measurement stays comparable between strong and weak runs. |
+| `standards_cleanup_test.py` | The cleanup comparison: eight contrasts reported as effect sizes, plus a single global permutation test of whether cleanup matters at all, since at four preparations per arm per-contrast correction cannot resolve anything. Also the pre-specified co-loading tests. |
 
 Each script reads inputs from `data/` and `config/` and writes figures/tables to
 `results/`, resolved relative to the repository root, so they can be run from
@@ -671,6 +682,161 @@ unexplained fraction (with a threshold sensitivity sweep). Outputs
 conda run -n tdms python src/modifications/mstopdiff_compare.py
 conda run -n tdms python src/modifications/mstopdiff_unannotated.py
 ```
+
+---
+
+## Protein-standards study (MCW vs MagReSyn)
+
+A separate, self-contained head-to-head of the two cleanups on simple protein
+standards — myoglobin and trypsinogen, alone and mixed — quantified with
+[ProteoQuant](https://github.com/drown-lab/proteoquant) rather than the
+identification-driven pipelines above. It has its own design file; the main
+`experimental_design.csv` is untouched.
+
+### Design (`config/standards_design.csv`)
+
+One row per quantitative acquisition — 4 preparation replicates across each of
+6 conditions × 2 cleanups, 48 in all. `File` is the RAW basename, which is what
+ProteoQuant reports in its `file` column, so the two join directly.
+
+| Column | Description |
+| ------ | ----------- |
+| `File` | RAW filename (basename) |
+| `Date` | Acquisition date (ISO) |
+| `Cleanup` | `MCW` or `MagReSyn Hydroxyl` (`Beads` in the filenames) |
+| `Resuspension` | Resuspension solvent — `0.5% TFA` throughout |
+| `Analyte` | `Myoglobin`, `Trypsinogen`, or `Myoglobin + Trypsinogen` |
+| `Myoglobin_ng`, `Trypsinogen_ng`, `Total_ng` | Protein loaded into the preparation |
+| `Replicate` | Preparation replicate, 1–4 |
+
+The filename shorthand maps to those columns as: `Myo`/`Tryp` + `400`/`600` is a
+single protein at that load in ng; `46`/`64` + `MT` is a mixture of 400 ng
+myoglobin + 600 ng trypsinogen, or 600 + 400 respectively.
+
+### Targets (`config/myo_tryp_targets.csv`)
+
+ProteoQuant target list in the format its `--targets` flag expects
+(`proteoform`, `charge_states`, `rt_center`, `rt_window`, `protein`,
+`description`). Two proteoforms — the forms these standards actually present:
+
+| `description` | `protein` | Form | `charge_states` | `rt_center` |
+| ------------- | --------- | ---- | --------------- | ----------- |
+| `Myo_noM` | `P68082-2` | Horse myoglobin, N-terminal Met removed | 27-10 | 13.9 |
+| `Tryp_disulfides` | `Q29463-2` | Bovine trypsinogen from K-IVGGY, 12 half-cystines (`MOD:00798`) | 18-11 | 11.7 |
+
+The accessions carry a suffix because neither form is the canonical UniProt
+sequence, and because ProteoQuant keys its charge-state and XIC-trace outputs on
+`(file, proteoform, protein, charge_state)`.
+
+`rt_center` / `rt_window` come from the observed apexes: myoglobin 12.9–14.6 min,
+trypsinogen 11.2–12.2 min.
+
+### Running ProteoQuant
+
+Run it over all of `data/raw/`. ProteoQuant has no file-list option, and there is
+no reason to want one: selecting the study's acquisitions is the design file's
+job, done with an inner join at analysis time, which keeps one source of truth
+instead of a second directory that can drift out of step with it.
+
+```bash
+proteoquant quantify \
+  --raw-dir data/raw \
+  --targets config/myo_tryp_targets.csv \
+  --output-dir data/proteoquant \
+  --output-prefix standards --output-format csv \
+  --mass-tolerance 25 --refit-tolerance 8 --write-xic-traces \
+  --plot-output-dir data/proteoquant/plots --plot-format html \
+  --threads 16
+```
+
+That quantifies every acquisition in `data/raw/`, which is a superset of the
+study: an inner join of `standards_summary.csv` on the design (`file` = `File`)
+selects the 48 that belong to it and drops the rest, such as the superseded
+`20260912_..._MCW_Tryp_600_1.raw`. Keeping the selection in the design rather
+than in the directory means a run can be excluded without moving files:
+
+```python
+summ = pd.read_csv("data/proteoquant/standards_summary.csv", encoding="utf-8-sig")
+design = pd.read_csv("config/standards_design.csv")
+df = summ.merge(design, left_on="file", right_on="File", validate="m:1")
+```
+
+### Abundance figure (`standards_abundance.py`)
+
+`src/proteoquant/standards_abundance.py` plots recovered abundance for both
+standards across every condition, one point per preparation. A replicate that
+produced no usable envelope fit on any charge state is drawn hollow at the panel
+floor.
+
+Abundance sums only the charge states that fit regardless of signal strength,
+set by `KEEP_CHARGES` in the script; ProteoQuant still quantifies the full
+envelope.
+
+| Proteoform | Kept | Dropped |
+| ---------- | ---- | ------- |
+| Myoglobin | z14–z27 | z10–z13: fit in 75–94% of runs (69–88% of the weaker ones), 4% of the signal |
+| Trypsinogen | z12–z17 | z18: fits in 62% of the stronger half of runs but 6% of the weaker half, ~15% of the median signal; z11: fits in no run |
+
+The trim retains 96–99% of myoglobin signal and ≥98.9% of trypsinogen, moves no
+condition median by more than 4%, and raises charge-matrix completeness from
+96.7% to 99.8% (myoglobin) and 75.8% to 95.3% (trypsinogen).
+
+```bash
+conda run -n tdms python src/proteoquant/standards_abundance.py   # or: make standards
+```
+
+Outputs `results/figures/fig_standards_abundance.{pdf,png}` and
+`results/tables/standards_abundance.csv` (per-condition median, range, replicate
+fold-spread, contributing charge states, and `charge_completeness`, the fraction
+of kept charge-state cells that fitted).
+
+### Cleanup comparison (`standards_cleanup_test.py`)
+
+The cleanup comparison is eight contrasts — four conditions × two proteins —
+each pitting four preparations against four. `standards_cleanup_test.py` reports
+them as **effect sizes**, and tests the global null **once**, by permutation. It
+deliberately does not attach a p-value to each contrast.
+
+**Why not eight tests with multiple-testing correction.** At four preparations
+per arm the smallest two-sided p a Mann-Whitney can return is 2/C(8,4) = 0.0286,
+and only on complete separation, so a per-contrast p carries one bit: did the
+groups separate. Benjamini-Hochberg rejects at rank *i* when p ≤ (i/8) × 0.05,
+and 0.0286 first clears that at *i* = 5 — so **at least five of the eight
+contrasts would have to separate completely before BH could reject any of
+them.** Four do. "Nothing survives correction" would describe the correction,
+not the data, so it is not reported.
+
+**The global test.** Under the null the cleanup label is arbitrary: any 4-and-4
+split of a preparation set's eight acquisitions is as plausible as the real one.
+The script shuffles labels within each of the six preparation sets, recomputes
+all eight contrasts, and repeats a million times. The headline statistic is the
+number of contrasts showing complete separation, which has a plain combinatorial
+reading — 2 of the 70 possible splits separate completely, so 0.23 separations
+are expected across eight, against 4 observed. Summed |Cliff's delta| is
+reported as a secondary, graded statistic.
+
+Permutation rather than that binomial argument directly, because the contrasts
+are **not independent**: each mixture acquisition is measured for both proteins,
+so myoglobin at 400 ng in mix and trypsinogen at 600 ng in mix come from the
+same eight runs. Shuffling a preparation set carries both proteins with it,
+reproducing the dependence instead of assuming it away — and returning the more
+conservative answer for it (2.8e-04, against 4.3e-05 under independence).
+
+A global test says an effect exists, not where; the effect-size table says where.
+Since the directions conflict, "cleanup matters" is supportable from these data
+and "method X is better" is not.
+
+The script also runs two pre-specified confirmatory tests of the co-loading
+effect, pooled per protein (16 vs 16, balanced across loads and cleanups) — the
+design's only well-powered comparison.
+
+```bash
+conda run -n tdms python src/proteoquant/standards_cleanup_test.py   # or: make standards
+```
+
+Outputs `results/tables/standards_cleanup_effects.csv` (the eight contrasts,
+effect sizes only) and `standards_global_tests.csv` (the permutation test and
+the confirmatory tests).
 
 ---
 

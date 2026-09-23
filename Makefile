@@ -8,9 +8,9 @@
 
 PY ?= conda run -n tdms python
 
-.PHONY: all deconv-summary filter mods identification test clean
+.PHONY: all deconv-summary filter mods identification standards test clean
 
-all: deconv-summary filter mods identification
+all: deconv-summary filter mods identification standards
 
 # --- deconvolution pipeline (needs data/flashdeconv/ from FLASHDeconv) ---
 deconv-summary:
@@ -37,6 +37,12 @@ identification:
 	$(PY) src/identification/precursor_snr_figure.py
 	$(PY) src/identification/snr_manuscript_figures.py
 	$(PY) src/identification/bead_comparison.py
+
+# --- protein standards (needs data/proteoquant/ from ProteoQuant; see the
+#     protein-standards section of README.md) ---
+standards:
+	$(PY) src/proteoquant/standards_abundance.py
+	$(PY) src/proteoquant/standards_cleanup_test.py
 
 # Unit tests for the matching / enrichment helpers (synthetic data; no inputs needed).
 test:

@@ -1,0 +1,4 @@
+test,n_contrasts,n_perm,n_complete_separations,p_n_separations,expected_separations_under_null,hits_n_separations,sum_abs_delta,p_sum_abs_delta,hits_sum_abs_delta,Protein,n_alone,n_mixture,median_alone,median_mixture,fold_mixture_over_alone,cliffs_delta,magnitude,p
+"cleanup, global permutation",8,1000000,4,0.00027999972000028,0.227933,279,6.25,2.0999979000021e-05,20,,,,,,,,,
+"co-loading (mixture vs alone), pooled",,,,,,,,,,Myoglobin,16,16,3230004.5,32381252.5,10.025141605839869,0.625,large,0.002733052328833798
+"co-loading (mixture vs alone), pooled",,,,,,,,,,Trypsinogen,16,16,266012.5,340939383.5,1281.666776937174,1.0,large,1.5449101737495915e-06

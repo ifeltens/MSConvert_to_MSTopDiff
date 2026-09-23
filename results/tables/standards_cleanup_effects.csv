@@ -1,0 +1,9 @@
+Protein,Condition,n_MCW,n_MagReSyn,median_MCW,median_MagReSyn,fold_MagReSyn_over_MCW,cliffs_delta,magnitude,complete_separation,favors
+Myoglobin,400 ng alone,4,4,1247201.5,8418843.0,6.750186718024313,1.0,large,True,MagReSyn
+Myoglobin,400 ng in mix,4,4,24185190.5,6148789.5,0.25423779481910636,-1.0,large,True,MCW
+Myoglobin,600 ng alone,4,4,1596046.0,248169492.0,155.49018762617118,0.875,large,False,MagReSyn
+Myoglobin,600 ng in mix,4,4,80340564.5,7576844455.5,94.30907664956723,1.0,large,True,MagReSyn
+Trypsinogen,400 ng alone,4,4,127217.5,59337.0,0.46642167940731427,-0.875,large,False,MCW
+Trypsinogen,400 ng in mix,4,4,1524291503.0,326538666.5,0.21422324132708886,-1.0,large,True,MCW
+Trypsinogen,600 ng alone,4,4,424394.0,466796.0,1.099911874343181,0.25,small,False,MagReSyn
+Trypsinogen,600 ng in mix,4,4,206407687.0,282855677.5,1.3703737569618712,0.25,small,False,MagReSyn
