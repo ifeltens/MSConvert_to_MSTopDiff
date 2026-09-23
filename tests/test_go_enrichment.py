@@ -84,3 +84,49 @@ def test_discordant_fisher_with_no_discordant_proteins_is_nan():
 
     assert res["other_only"] == 0 and res["ref_only"] == 0
     assert res["fisher_p"] != res["fisher_p"]   # NaN
+
+
+class FakeResponse:
+    """Minimal stand-in for the urlopen context manager."""
+    def __init__(self, text):
+        self.text = text
+
+    def read(self):
+        return self.text.encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_fetch_topology_caches_accessions_uniprot_returns_no_entry_for(
+        tmp_path, monkeypatch):
+    """An obsolete / merged accession is never in the response, so unless it is
+    cached too, every later run goes back to the network and fails offline."""
+    import urllib.request
+
+    import go_enrichment
+
+    monkeypatch.setattr(go_enrichment, "GO_DIR", tmp_path)
+    monkeypatch.setattr(go_enrichment, "TOPOLOGY_CACHE",
+                        tmp_path / "uniprot_topology.tsv")
+    requests = []
+
+    def fake_urlopen(url, timeout=None):
+        requests.append(url)
+        return FakeResponse("Entry\tTransmembrane\nP11111\tTRANSMEM 5..25\n")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    first = go_enrichment.fetch_topology({"P11111", "Q99999"}).set_index("Accession")
+
+    assert len(requests) == 1
+    assert first.loc["P11111", "NumTransmembrane"] == 1
+    assert first.loc["Q99999", "NumTransmembrane"] == 0   # cached, not transmembrane
+
+    second = go_enrichment.fetch_topology({"P11111", "Q99999"}).set_index("Accession")
+
+    assert len(requests) == 1                             # served from the cache
+    assert sorted(second.index) == ["P11111", "Q99999"]

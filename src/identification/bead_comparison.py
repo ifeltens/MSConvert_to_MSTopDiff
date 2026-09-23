@@ -45,8 +45,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from physiochemical_stats import bh_adjust
-from precursor_snr import REFERENCE, paired_log2_ratios
+from precursor_snr import REFERENCE, adjust_valid_pvalues, paired_log2_ratios
 from precursor_snr_figure import bead_conditions, load_matched
 from proteoform_physiochemical_props import TABLES_DIR
 
@@ -150,7 +149,8 @@ def pairwise_table(matched: pd.DataFrame, conditions: list[str]) -> pd.DataFrame
             pairs = paired_log2_ratios(matched, a, b)
             recs.append(dict(Metric=label, A=a, B=b,
                              **paired_effect(pairs[ratio_col].to_numpy())))
-        p_adj = bh_adjust([rec["wilcoxon_p"] for rec in recs])
+        # a pair with too few proteoforms is NaN: BH the tested ones only
+        p_adj = adjust_valid_pvalues([rec["wilcoxon_p"] for rec in recs])
         rows += [{**rec, "wilcoxon_p_BH": float(q)} for rec, q in zip(recs, p_adj)]
     return pd.DataFrame(rows)
 

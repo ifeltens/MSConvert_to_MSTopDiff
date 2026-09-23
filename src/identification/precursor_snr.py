@@ -308,8 +308,10 @@ def build_summary(matched: pd.DataFrame, bead_conditions: list[str],
                 # the example protein's most intense proteoform in the reference run
                 top = example.loc[example["ApexIntensityRef"].idxmax(), metric]
                 rec[f"{EXAMPLE_LABEL}_log2"] = round(float(top), 3)
+                # against the MEASURED ratios: percentileofscore propagates a
+                # NaN over the whole array, and this metric keeps NaN by design
                 rec[f"{EXAMPLE_LABEL}_percentile"] = round(
-                    float(stats.percentileofscore(pairs[metric], top)), 1)
+                    float(stats.percentileofscore(pairs[metric].dropna(), top)), 1)
             recs.append(rec)
         p_adj_all = adjust_valid_pvalues([r["wilcoxon_p"] for r in recs])
         for rec, p_adj in zip(recs, p_adj_all):

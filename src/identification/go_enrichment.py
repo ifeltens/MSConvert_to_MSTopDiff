@@ -194,6 +194,18 @@ def fetch_topology(accessions: set[str]) -> pd.DataFrame:
         frames.append(parse_topology(tsv_text, fetched_on=today))
 
     topology = pd.concat(frames, ignore_index=True).drop_duplicates("Accession")
+    # Accessions UniProt returns no entry for (obsolete, merged or demerged) are
+    # cached as "no transmembrane segment" -- what the analysis counts them as
+    # either way -- so that a later run is not driven back to the network by them.
+    unresolved = sorted(set(missing) - set(topology["Accession"]))
+    if unresolved:
+        shown = ", ".join(unresolved[:5]) + (" ..." if len(unresolved) > 5 else "")
+        print(f"UniProt has no entry for {len(unresolved)} of the "
+              f"{len(missing)} requested accession(s); cached as 0 "
+              f"transmembrane segments: {shown}")
+        topology = pd.concat([topology, pd.DataFrame(
+            {"Accession": unresolved, "NumTransmembrane": 0, "FetchedOn": today})],
+            ignore_index=True)
     if missing:
         GO_DIR.mkdir(parents=True, exist_ok=True)
         topology.to_csv(TOPOLOGY_CACHE, sep="\t", index=False)

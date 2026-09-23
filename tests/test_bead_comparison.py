@@ -5,7 +5,8 @@ import pandas as pd
 import pytest
 
 from bead_comparison import (complete_cases, friedman_with_effect_size,
-                             kendalls_w, paired_effect, rank_biserial)
+                             kendalls_w, paired_effect, pairwise_table,
+                             rank_biserial)
 
 
 def test_rank_biserial_is_plus_one_when_every_pair_increases():
@@ -66,3 +67,23 @@ def test_paired_effect_summarises_a_log2_ratio_vector():
     assert row["frac_higher"] == pytest.approx(0.75)
     assert 0.0 < row["rank_biserial"] <= 1.0
     assert 0.0 <= row["wilcoxon_p"] <= 1.0
+
+
+def make_matched(rows):
+    return pd.DataFrame(rows, columns=["ChemicalProteoformId", "Condition",
+                                       "ObsIndex", "ApexIntensity", "ApexSNR",
+                                       "VendorSNR"])
+
+
+def test_pairwise_table_underpowered_pair_does_not_poison_the_family():
+    rows = []
+    for pf in range(1, 6):
+        rows.append((pf, "A", 10 + pf, 1e8, 10.0, 10.0))
+        rows.append((pf, "B", 20 + pf, 2e8, 20.0, 20.0 + pf))
+    rows.append((1, "C", 31, 1e8, 15.0, 15.0))          # one pair only
+    out = pairwise_table(make_matched(rows), ["A", "B", "C"])
+
+    snr = out[out["Metric"] == "instrument S/N"].set_index(["A", "B"])
+    assert snr.loc[("A", "B"), "n"] == 5
+    assert np.isfinite(snr.loc[("A", "B"), "wilcoxon_p_BH"])
+    assert np.isnan(snr.loc[("A", "C"), "wilcoxon_p_BH"])

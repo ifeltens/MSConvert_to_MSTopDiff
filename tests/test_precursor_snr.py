@@ -219,3 +219,22 @@ def test_summary_of_too_few_pairs_has_nan_p_value():
 
     assert row["n"] == 1
     assert np.isnan(row["wilcoxon_p"])
+
+
+def test_build_summary_example_percentile_survives_a_nan_vendor_snr():
+    """Log2VendorSNR keeps NaN by design, and percentileofscore propagates it."""
+    rows = [(1, "MCW", 10, 1e8, 10.0, 10.0), (1, "BeadA", 20, 1e8, 10.0, 80.0),
+            (2, "MCW", 11, 1e8, 10.0, 10.0), (2, "BeadA", 21, 1e8, 10.0, 10.0),
+            (3, "MCW", 12, 1e8, 10.0, 10.0), (3, "BeadA", 22, 1e8, 10.0, 5.0),
+            (4, "MCW", 13, 1e8, 10.0, 0.0),  # at baseline -> NaN, not dropped
+            (4, "BeadA", 23, 1e8, 10.0, 40.0)]
+    matched = pd.DataFrame(rows, columns=["ChemicalProteoformId", "Condition",
+                                          "ObsIndex", "ApexIntensity", "ApexSNR",
+                                          "VendorSNR"])
+
+    summary, _ = build_summary(matched, ["BeadA"], example_ids={1})
+
+    row = summary[summary["Metric"] == "Log2VendorSNR"].iloc[0]
+    assert row["n"] == 3                       # the NaN pair is not counted
+    assert row["ACBP_log2"] == pytest.approx(3.0)
+    assert row["ACBP_percentile"] == pytest.approx(100.0)
