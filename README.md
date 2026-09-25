@@ -19,19 +19,21 @@ analysis reproducible.
 ├── data/                           # all inputs — git-ignored; see data/README.md
 │   ├── raw/  mzML/  mzML_noise/  flashdeconv/  go/
 │   ├── proteoquant/                # ProteoQuant quantification of the standards
+│   ├── contamspot/                 # ContamSpot SDS dilution series (ImageJ)
 │   └── *.tdReport
 ├── src/
 │   ├── deconvolution/              # FLASHDeconv mass deconvolution
 │   ├── modifications/              # MSTopDiff Δmass modification analysis
 │   ├── identification/             # ProSightPD .tdReport identifications
-│   └── proteoquant/                # protein-standard quantification
+│   ├── proteoquant/                # protein-standard quantification
+│   └── contamspot/                 # ContamSpot SDS detection limit
 ├── tests/                          # pytest unit tests (synthetic data)
 └── results/
     ├── figures/                    # publication figures (.pdf + .png), tracked
     └── tables/                     # summary/stat tables (bulky dumps git-ignored)
 ```
 
-The code is grouped into four independent analysis pipelines under `src/`:
+The code is grouped into five independent analysis pipelines under `src/`:
 
 **`src/deconvolution/`** — FLASHDeconv mass deconvolution
 
@@ -70,6 +72,12 @@ The code is grouped into four independent analysis pipelines under `src/`:
 | ------ | ------- |
 | `standards_abundance.py` | Recovered abundance of the myoglobin and trypsinogen standards across every cleanup condition, one point per preparation, summing a trimmed charge range so the measurement stays comparable between strong and weak runs. |
 | `standards_cleanup_test.py` | The cleanup comparison: eight contrasts reported as effect sizes, plus a single global permutation test of whether cleanup matters at all, since at four preparations per arm per-contrast correction cannot resolve anything. Also the pre-specified co-loading tests. |
+
+**`src/contamspot/`** — ContamSpot SDS assay
+
+| Script | Purpose |
+| ------ | ------- |
+| `sds_detection_limit.py` | Lowest SDS concentration the ContamSpot assay distinguishes from zero in 0.5% TFA: Dunnett test of each dilution against the blank, plus a single-spot LoB/LoD from a four-parameter logistic calibration. |
 
 Each script reads inputs from `data/` and `config/` and writes figures/tables to
 `results/`, resolved relative to the repository root, so they can be run from
@@ -838,6 +846,45 @@ conda run -n tdms python src/proteoquant/standards_cleanup_test.py   # or: make 
 Outputs `results/tables/standards_cleanup_effects.csv` (the eight contrasts,
 effect sizes only) and `standards_global_tests.csv` (the permutation test and
 the confirmatory tests).
+
+## ContamSpot SDS detection limit (`sds_detection_limit.py`)
+
+ContamSpot reports residual SDS, but TFA is also an ion-pairing agent and raises
+the signal of an SDS-free sample, so in 0.5% TFA the assay's floor is higher
+than in water. A dilution series of SDS in 0.5% TFA (0 and 0.000156–0.01%
+w/v, twofold steps, three spots per level) sets the smallest amount it can
+distinguish from none. The signal is the ImageJ mean intensity of a fixed
+716-pixel ROI per spot. Spot replicates carry no run effect (two-way ANOVA,
+p = 0.80), so they are treated as independent.
+
+Two limits, for two uses:
+
+- **Triplicate means vs the blank.** A one-sided Dunnett test of each level
+  against 0% SDS. The minimum discriminable level is the lowest level at and
+  above which every level differs from the blank.
+- **Single-spot limits (CLSI EP17 form).** LoB = blank mean + *t*·SD and
+  LoD = LoB + *t*·SD, with SD pooled over all 24 spots (16 df; Levene p = 0.91)
+  and *t* the one-sided 95% quantile. The blank alone gives only 2 df. Signals
+  are converted to concentration by inverting a four-parameter logistic fit.
+
+| | Signal | SDS (% w/v) | µg/mL |
+| --- | --- | --- | --- |
+| Blank mean | 78.6 | 0 | 0 |
+| LoB | 86.6 | 0.0006 | 6 |
+| Lowest level distinguishable, triplicates (Dunnett p = 0.008) | 91.5 | 0.00125 | 12.5 |
+| LoD, single spot | 94.5 | 0.0022 | 22 |
+
+The response saturates above ~0.005% SDS and spans only ~25 intensity units over
+the blank, against a pooled SD of 4.6.
+
+```bash
+conda run -n tdms python src/contamspot/sds_detection_limit.py   # or: make contamspot
+```
+
+Outputs `results/tables/contamspot_sds_levels.csv` (per level: mean, SD,
+difference from the blank, Dunnett p), `contamspot_sds_detection_limit.csv`
+(pooled SD, LoB/LoD in signal and % SDS, 4PL parameters) and
+`results/figures/fig_contamspot_sds_lod.{pdf,png}`.
 
 ---
 

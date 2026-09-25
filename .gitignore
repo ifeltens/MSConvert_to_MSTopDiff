@@ -24,8 +24,10 @@ Thumbs.db
 
 # Large input data (user-supplied; see data/README.md). Raw/mzML go to a
 # proteomics repository (PRIDE/MassIVE), not git; the .tdReport is too large.
+# The small ContamSpot measurements are tracked.
 /data/*
 !/data/README.md
+!/data/contamspot/
 *.tdReport
 
 # Final figures (results/figures/) and the small summary/stat tables under

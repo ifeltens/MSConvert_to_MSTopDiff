@@ -8,9 +8,9 @@
 
 PY ?= conda run -n tdms python
 
-.PHONY: all deconv-summary filter mods identification standards test clean
+.PHONY: all deconv-summary filter mods identification standards contamspot test clean
 
-all: deconv-summary filter mods identification standards
+all: deconv-summary filter mods identification standards contamspot
 
 # --- deconvolution pipeline (needs data/flashdeconv/ from FLASHDeconv) ---
 deconv-summary:
@@ -43,6 +43,10 @@ identification:
 standards:
 	$(PY) src/proteoquant/standards_abundance.py
 	$(PY) src/proteoquant/standards_cleanup_test.py
+
+# --- ContamSpot SDS detection limit (needs data/contamspot/) ---
+contamspot:
+	$(PY) src/contamspot/sds_detection_limit.py
 
 # Unit tests for the matching / enrichment helpers (synthetic data; no inputs needed).
 test:

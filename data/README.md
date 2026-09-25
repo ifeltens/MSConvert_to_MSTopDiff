@@ -1,8 +1,9 @@
 # data/
 
-Input data for the analysis scripts. **Everything in this directory is
-git-ignored** — the files are large and are distributed through data
-repositories, not GitHub. Recreate this layout locally to run the scripts.
+Input data for the analysis scripts. **Everything in this directory except
+`contamspot/` is git-ignored** — the files are large and are distributed
+through data repositories, not GitHub. Recreate this layout locally to run
+the scripts.
 
 | Path | Contents | Source |
 | ---- | -------- | ------ |
@@ -13,6 +14,7 @@ repositories, not GitHub. Recreate this layout locally to run the scripts.
 | `go/` | Gene Ontology resources for `src/identification/go_enrichment.py` | see below |
 | `mzML_noise/` | MS1-only centroided mzML carrying the Orbitrap per-peak noise / baseline, for `src/identification/precursor_snr.py` | derive from `raw/` (below) |
 | `proteoquant/` | ProteoQuant quantification of the protein standards, plus `plots/` diagnostic figures | produced by ProteoQuant (below) |
+| `contamspot/contamspot_sds_0p5TFA.csv` | ContamSpot SDS dilution series in 0.5% TFA: `SDS %`, `Rep`, and the ImageJ ROI measurements `Area`, `Mean`, `IntDen`, `RawIntDen` | ImageJ measurement of the ContamSpot membrane |
 
 `mzML_noise/` is written by ThermoRawFileParser (1.4.0), one file per run:
 
