@@ -46,7 +46,9 @@ Outputs:
   go_method_contrasts.csv      every tested term x contrast x weighting (B)
   go_proteoform_share.csv      % of genes vs % of proteoforms per condition for
                                selected GO terms
-  fig_go_method_comparison.{pdf,png}
+  fig5_go_method_comparison.{pdf,png}  main text Figure 5: (A) term concordance,
+                                       (B) % of genes vs % of proteoforms
+  figS_go_method_contrasts.{pdf,png}   SI: contrast heatmap (proteoform-weighted)
 
 Run:  conda run -n tdms python src/identification/go_method_comparison.py
 """
@@ -60,6 +62,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.text import Text
+from matplotlib.transforms import blended_transform_factory
 from scipy import stats
 
 from go_enrichment import (REFERENCE, load_database_accessions, load_go,
@@ -88,6 +92,7 @@ HEATMAP_MAX_TERMS = 18
 HEATMAP_LIMIT = 1.5   # log2 colour limit; larger ratios (small terms) saturate
 # Font sizes (pt)
 FS_PANEL, FS_LABEL, FS_TICK, FS_TICK_SMALL, FS_CELL, FS_MARK = 16, 11, 9.5, 8.5, 8.5, 11
+SI_TEXT_SCALE = 1.35  # every font size in the SI contrast heatmap, relative to the above
 # One-hue sequential (blue) and blue <-> red diverging with a gray midpoint.
 SURFACE, INK = "#fcfcfb", "#0b0b0b"
 SEQUENTIAL = LinearSegmentedColormap.from_list(
@@ -293,6 +298,11 @@ def heatmap_terms(results: pd.DataFrame, members: dict[str, frozenset[str]],
     return chosen
 
 
+def sentence_case(name: str) -> str:
+    """GO term name with its first letter capitalised, for figure labels."""
+    return name[:1].upper() + name[1:]
+
+
 def panel_label(ax, letter: str, x: float, y: float = 1.02) -> None:
     """Bold panel letter at (x, y) in axes coordinates."""
     ax.text(x, y, letter, transform=ax.transAxes, fontsize=FS_PANEL,
@@ -320,7 +330,6 @@ def draw_concordance(ax, jac: pd.DataFrame, rho: pd.DataFrame) -> None:
     ax.tick_params(length=0)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    panel_label(ax, "A", x=-0.42)
     cbar = plt.colorbar(im, ax=ax, shrink=0.7)
     cbar.set_label("similarity", fontsize=FS_LABEL)
     cbar.ax.tick_params(labelsize=FS_TICK)
@@ -337,7 +346,7 @@ def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame) -> None:
                    linewidths=1.5, zorder=3)
         ax.scatter(x, sub["pct_proteoforms"], s=44, c=colours, edgecolors=SURFACE,
                    linewidths=1, zorder=3)
-        ax.set_title(label, fontsize=FS_LABEL, loc="left")
+        ax.set_title(sentence_case(label), fontsize=FS_LABEL, loc="left")
         ax.set_ylim(0, max(sub["pct_genes"].max(), sub["pct_proteoforms"].max()) * 1.15)
         ax.set_xticks(x)
         bottom_row = k >= len(axes) - 2
@@ -363,7 +372,6 @@ def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame) -> None:
 def draw_contrast_heatmap(ax, results: pd.DataFrame, terms: list[str],
                           contrasts: list[str]) -> None:
     """log2 (test / reference) share of proteoforms, proteoform-weighted test."""
-    panel_label(ax, "C", x=-0.14)
     if not terms:
         ax.set_axis_off()
         return
@@ -384,24 +392,38 @@ def draw_contrast_heatmap(ax, results: pd.DataFrame, terms: list[str],
     ax.set_xticks(range(len(contrasts)))
     ax.set_xticklabels(contrasts, rotation=40, ha="right", fontsize=FS_TICK)
     ax.set_yticks(range(len(terms)))
-    ax.set_yticklabels([names[t] for t in terms], fontsize=FS_TICK)
+    ax.set_yticklabels([sentence_case(names[t]) for t in terms], fontsize=FS_TICK)
     ax.tick_params(length=0)
     cbar = plt.colorbar(im, ax=ax, shrink=0.8, extend="both")
     cbar.set_label("log$_2$ proteoform share (test / reference)", fontsize=FS_LABEL)
     cbar.ax.tick_params(labelsize=FS_TICK)
 
 
-def draw_figure(meta, jac, rho, shares, results, members, contrasts) -> None:
-    fig = plt.figure(figsize=(16, 13))
-    outer = fig.add_gridspec(2, 2, height_ratios=[1, 1.05], width_ratios=[1, 1.15],
-                             hspace=0.5, wspace=0.3)
-    draw_concordance(fig.add_subplot(outer[0, 0]), jac, rho)
+def draw_figures(meta, jac, rho, shares, results, members, contrasts) -> None:
+    """Main-text Figure 5 (concordance, gene vs proteoform shares) and the SI
+    contrast heatmap."""
+    fig = plt.figure(figsize=(16, 6.3))
+    outer = fig.add_gridspec(1, 2, width_ratios=[1.3, 1], wspace=0.25)
+    ax_a = fig.add_subplot(outer[0, 0])
+    draw_concordance(ax_a, jac, rho)
     inner = outer[0, 1].subgridspec(2, 2, hspace=0.3, wspace=0.3)
-    draw_share_panels([fig.add_subplot(inner[i // 2, i % 2]) for i in range(4)],
-                      shares, meta)
-    draw_contrast_heatmap(fig.add_subplot(outer[1, :]), results,
-                          heatmap_terms(results, members), [c[0] for c in contrasts])
-    savefig(fig, "fig_go_method_comparison")
+    share_axes = [fig.add_subplot(inner[i // 2, i % 2]) for i in range(4)]
+    draw_share_panels(share_axes, shares, meta)
+    # the square heatmap sits lower than panel B's top; put A level with B
+    b_top = fig.transFigure.inverted().transform(
+        share_axes[0].transAxes.transform((0, 1.12)))[1]
+    ax_a.text(-0.42, b_top, "A", fontsize=FS_PANEL, fontweight="bold", ha="left",
+              va="bottom", transform=blended_transform_factory(ax_a.transAxes,
+                                                               fig.transFigure))
+    savefig(fig, "fig5_go_method_comparison")
+    plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(16, 6.6))
+    draw_contrast_heatmap(ax, results, heatmap_terms(results, members),
+                          [c[0] for c in contrasts])
+    for text in fig.findobj(Text):      # larger text for the stand-alone SI figure
+        text.set_fontsize(text.get_fontsize() * SI_TEXT_SCALE)
+    savefig(fig, "figS_go_method_contrasts")
     plt.close(fig)
 
 
@@ -480,11 +502,11 @@ def main() -> None:
     sharing.to_csv(TABLES_DIR / "go_term_sharing.csv", index=False)
     results.to_csv(TABLES_DIR / "go_method_contrasts.csv", index=False)
     shares.to_csv(TABLES_DIR / "go_proteoform_share.csv", index=False)
-    draw_figure(meta, jac, rho, shares, results, members, contrasts)
+    draw_figures(meta, jac, rho, shares, results, members, contrasts)
     report(sets, pairs, sharing, counts, shares, results, contrasts)
     print("\nWrote: go_term_concordance.csv, go_term_sharing.csv, "
           "go_method_contrasts.csv, go_proteoform_share.csv,\n       "
-          "fig_go_method_comparison.{pdf,png}")
+          "fig5_go_method_comparison.{pdf,png}, figS_go_method_contrasts.{pdf,png}")
 
 
 if __name__ == "__main__":

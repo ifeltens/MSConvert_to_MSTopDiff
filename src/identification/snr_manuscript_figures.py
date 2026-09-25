@@ -9,17 +9,17 @@ fig3_lysate (main text, Figure 3)
      MagReSyn 0.5% TFA, Cytiva 0.5% TFA), read from the raw files' scan
      annotations. Drawn as three stacked axes sharing ONE x- and y-scale rather
      than as offset traces on one axis, so every trace is read against true ticks.
-  B  S/N change vs intensity change per commonly identified proteoform
-  C  Spearman correlation of per-proteoform S/N changes between preparations
+  B  RAW instrument S/N of every identified, MS1-matched proteoform in each of
+     the nine runs, INCLUDING the MCW reference. Unpaired: each run contributes
+     its own proteoforms (n above each violin).
+  C  S/N change vs intensity change per commonly identified proteoform
   D  the most consistent gainers / losers across preparations, by name
 
 figS_precursor_snr (supporting information)
-  A-C  RAW distributions -- instrument S/N, FLASHDeconv S/N, apex intensity -- of
-       every identified, MS1-matched proteoform in each of the nine runs,
-       INCLUDING the MCW reference. Unpaired: each run contributes its own
-       proteoforms (n above each violin).
-  D-F  the same three metrics as PAIRED log2(bead / MCW) ratios over the
-       proteoforms identified in both runs.
+  A-B  RAW distributions of FLASHDeconv S/N and apex intensity, drawn as
+       Figure 3B (whose instrument S/N panel they complement).
+  C-E  instrument S/N, FLASHDeconv S/N and apex intensity as PAIRED
+       log2(bead / MCW) ratios over the proteoforms identified in both runs.
   The working figures star the manuscript's example protein; these manuscript
   figures do not (MARK_EXAMPLE_PROTEIN).
 
@@ -42,12 +42,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter, MultipleLocator
+from matplotlib.text import Text
 
 from precursor_snr import (METRICS, REFERENCE, SCATTER_CONDITIONS,
                            draw_ratio_violins, noise_mzml_path, paired_log2_ratios)
 from precursor_snr_figure import (INK, METRIC, MIN_CONDITIONS, MUTED,
                                   bead_conditions, consistent_movers, draw_driver,
-                                  draw_movers, draw_reproducibility, load_matched,
+                                  draw_movers, load_matched,
                                   merged_example_ids, panel_letter, ratio_matrix)
 from proteoform_physiochemical_props import (DB, TABLES_DIR, build_condition_meta,
                                              savefig, style_matplotlib)
@@ -59,15 +60,21 @@ TIC_XLIM_MIN = (0, 40)          # proteins elute within 40 min of the 60 min run
 # The working figures star the manuscript's example protein (ACBP); the manuscript
 # figures do not single it out. It still appears as an ordinary row of Figure 3D.
 MARK_EXAMPLE_PROTEIN = False
-# Figure 3 is sized in inches so the heatmap rows just fit their 8 pt labels: font
+# Figure 3 is sized in inches so the heatmap rows fit their 10 pt labels: font
 # sizes are absolute, so a smaller figure means smaller panels with unchanged text.
-FIG3_SIZE_IN = (11.2, 10.6)
-FIG3_HEIGHT_RATIOS = [3.6, 3.3, 3.3]     # TIC row, then the two lower rows
-FIG3_WIDTH_RATIOS = [5.2, 6.0]           # B/C column, heatmap column
-# Raw (un-paired) metrics, in the same order as precursor_snr.METRICS.
+FIG3_SIZE_IN = (11.2, 12.2)
+FIG3_HEIGHT_RATIOS = [5.2, 3.3, 3.3]     # TIC row, then the two lower rows
+FIG3_WIDTH_RATIOS = [6.0, 5.4]           # B/C column, heatmap column
+# Figure 3 font sizes (pt): condition / protein names and the legend ("name") and
+# B's per-run counts stay smaller than tick and axis labels.
+FIG3_FS = dict(letter=16, label=12.5, tick=11.5, name=10, count=9)
+# Raw (un-paired) metrics, in the same order as precursor_snr.METRICS. The first
+# is Figure 3B; the other two open the SI figure.
 RAW_METRICS = [("VendorSNR", "Instrument S/N"),
                ("ApexSNR", "FLASHDeconv S/N"),
                ("ApexIntensity", "Apex MS1 intensity")]
+RAW_TITLE = "All identified proteoforms in each run (n above)"
+SI_TEXT_SCALE = 1.3             # every font size in the SI figure, relative to Fig. 3
 
 
 def log10_by_condition(matched: pd.DataFrame, column: str, conditions: list[str],
@@ -127,8 +134,9 @@ def draw_tic(fig, spec, traces: pd.DataFrame, meta: pd.DataFrame):
 
 
 def draw_raw_violins(ax, values: dict[str, np.ndarray], meta: pd.DataFrame,
-                     label: str, example: dict[str, np.ndarray]) -> None:
-    """One violin of raw log10 values per run (reference included)."""
+                     label: str, example: dict[str, np.ndarray],
+                     count_colour: str = MUTED) -> None:
+    """One violin of raw log10 values per run (reference included), n above."""
     positions = meta["Position"].to_numpy()
     data = [values[c] for c in meta["Condition"]]
     parts = ax.violinplot(data, positions=positions, widths=0.85,
@@ -142,7 +150,7 @@ def draw_raw_violins(ax, values: dict[str, np.ndarray], meta: pd.DataFrame,
         ax.scatter(np.full(stars.size, xi), stars, s=45, marker="*", color=INK,
                    zorder=3)
         ax.text(xi, 1.01, f"{vals.size}", transform=ax.get_xaxis_transform(),
-                ha="center", va="bottom", fontsize=7, color=MUTED)
+                ha="center", va="bottom", fontsize=7, color=count_colour)
     ax.yaxis.set_major_locator(MultipleLocator(1))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"$10^{{{int(v)}}}$"))
     ax.set_xticks(positions)
@@ -163,6 +171,62 @@ def raw_summary(matched: pd.DataFrame, conditions: list[str]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def arrange_figure3_letters(fig, ax_a, ax_b, ax_c, ax_d) -> None:
+    """Align Figure 3's panel letters: A, B and C in one column at the leftmost of
+    their positions; D at the left edge of its longest protein name; B and D level
+    (at the higher of the two); C level with the top of its legend.
+
+    Runs the constrained layout once and then freezes it, so moving the letters
+    cannot shift the panels they label."""
+    fig.canvas.draw()
+    fig.set_layout_engine("none")
+    renderer = fig.canvas.get_renderer()
+    to_fig = fig.transFigure.inverted()
+    letters = {k: next(t for t in ax.texts if t.get_text() == k)
+               for k, ax in zip("ABCD", (ax_a, ax_b, ax_c, ax_d))}
+    xy = {k: to_fig.transform(t.get_transform().transform(t.get_position()))
+          for k, t in letters.items()}
+    left = min(xy[k][0] for k in "ABC")
+    row_names = [t for t in ax_d.get_yticklabels() if t.get_text()]
+    d_left = to_fig.transform(
+        (min(t.get_window_extent(renderer).x0 for t in row_names), 0))[0]
+    bd_top = max(xy["B"][1], xy["D"][1])
+    legend_top = to_fig.transform(
+        ax_c.get_legend().get_window_extent(renderer).get_points())[1, 1]
+    place = {"A": (left, xy["A"][1]), "B": (left, bd_top),
+             "C": (left, legend_top), "D": (d_left, bd_top)}
+    for k, text in letters.items():
+        text.set_transform(fig.transFigure)
+        text.set_position(place[k])
+    letters["C"].set_va("top")
+
+
+def enlarge_figure3_text(fig, ax_b, ax_c, ax_d) -> None:
+    """Readable text sizes for Figure 3, overriding the working figures' smaller
+    ones. The rotated condition names and the protein names of D stay a step
+    smaller than the rest: they are long, and D's must fit its heatmap rows."""
+    letters = set("ABCD")
+    for ax in fig.axes:                 # includes the TIC stack and the colour bar
+        ax.tick_params(labelsize=FIG3_FS["tick"])
+        ax.xaxis.label.set_size(FIG3_FS["label"])
+        ax.yaxis.label.set_size(FIG3_FS["label"])
+        for text in ax.texts:           # panel letters, TIC bead names, B's counts
+            if text.get_text() in letters:
+                text.set_fontsize(FIG3_FS["letter"])
+            elif ax is ax_b:
+                text.set_fontsize(FIG3_FS["count"])
+            else:
+                text.set_fontsize(FIG3_FS["label"])
+    for ax in (ax_b, ax_d):
+        ax.tick_params(axis="x", labelsize=FIG3_FS["name"])
+    ax_d.tick_params(axis="y", labelsize=FIG3_FS["name"])
+    # at this size no corner of C is free of points: the legend goes above it
+    handles, names = ax_c.get_legend_handles_labels()
+    ax_c.legend(handles, names, loc="lower left", bbox_to_anchor=(0, 1.01),
+                frameon=False, fontsize=FIG3_FS["name"], handletextpad=0.2,
+                borderaxespad=0)
+
+
 def make_figure3(matched: pd.DataFrame, meta: pd.DataFrame, traces: pd.DataFrame,
                  example_ids: set[int], labels: pd.Series) -> pd.DataFrame:
     """Main-text Figure 3. Returns the consistent-movers table it draws from."""
@@ -174,16 +238,24 @@ def make_figure3(matched: pd.DataFrame, meta: pd.DataFrame, traces: pd.DataFrame
     fig = plt.figure(figsize=FIG3_SIZE_IN, layout="constrained")
     grid = fig.add_gridspec(3, 2, height_ratios=FIG3_HEIGHT_RATIOS,
                             width_ratios=FIG3_WIDTH_RATIOS)
-    panel_letter(draw_tic(fig, grid[0, :], traces, meta), "A", x=-0.075)
+    ax_a = draw_tic(fig, grid[0, :], traces, meta)
+    panel_letter(ax_a, "A", x=-0.075)
     ax_b = fig.add_subplot(grid[1, 0])
-    draw_driver(ax_b, pairs, colours, example_ids)
-    panel_letter(ax_b, "B")
+    column, label = RAW_METRICS[0]
+    draw_raw_violins(ax_b, log10_by_condition(matched, column, meta["Condition"].tolist()),
+                     meta, label, {}, count_colour=INK)
+    panel_letter(ax_b, "B", x=-0.2)
     ax_c = fig.add_subplot(grid[2, 0])
-    draw_reproducibility(ax_c, wide)
-    panel_letter(ax_c, "C", x=-0.34)
+    draw_driver(ax_c, pairs, colours, example_ids)
+    panel_letter(ax_c, "C")
     ax_d = fig.add_subplot(grid[1:, 1])
     draw_movers(ax_d, wide, movers, labels, merged_example_ids(matched, example_ids))
     panel_letter(ax_d, "D", x=-0.95)
+    for ax in (ax_c, ax_d):             # the manuscript figure carries no subtitles
+        for loc in ("left", "center", "right"):
+            ax.set_title("", loc=loc)
+    enlarge_figure3_text(fig, ax_b, ax_c, ax_d)
+    arrange_figure3_letters(fig, ax_a, ax_b, ax_c, ax_d)
     savefig(fig, "fig3_lysate")
     plt.close(fig)
     return movers
@@ -191,7 +263,8 @@ def make_figure3(matched: pd.DataFrame, meta: pd.DataFrame, traces: pd.DataFrame
 
 def make_si_figure(matched: pd.DataFrame, meta: pd.DataFrame,
                    example_ids: set[int]) -> None:
-    """SI figure: raw per-run distributions (top) over paired ratios (bottom)."""
+    """SI figure: raw per-run distributions (top; instrument S/N is Figure 3B)
+    over paired ratios (bottom)."""
     conditions = meta["Condition"].tolist()
     beads = [c for c in conditions if c != REFERENCE]
     pairs = {c: paired_log2_ratios(matched, REFERENCE, c) for c in beads}
@@ -199,20 +272,25 @@ def make_si_figure(matched: pd.DataFrame, meta: pd.DataFrame,
     example_rows = (matched[matched["ChemicalProteoformId"].isin(example_ids)]
                     .drop_duplicates(["Condition", "ObsIndex"]))
 
-    fig, axes = plt.subplots(2, 3, figsize=(14.5, 9), layout="constrained")
-    letters = iter("ABCDEF")
-    for ax, (column, label) in zip(axes[0], RAW_METRICS):
+    fig = plt.figure(figsize=(14.5, 9), layout="constrained")
+    grid = fig.add_gridspec(2, 6)       # two wide raw panels over three ratio panels
+    top = [fig.add_subplot(grid[0, 3 * i:3 * i + 3]) for i in range(2)]
+    bottom = [fig.add_subplot(grid[1, 2 * i:2 * i + 2]) for i in range(3)]
+    letters = iter("ABCDE")
+    for ax, (column, label) in zip(top, RAW_METRICS[1:]):
         stars = log10_by_condition(example_rows, column, conditions, require_all=False)
         draw_raw_violins(ax, log10_by_condition(matched, column, conditions), meta,
                          label, stars)
-        ax.set_title("All identified proteoforms in each run (n above)",
-                     fontsize=9, color=MUTED, pad=14)
-        panel_letter(ax, next(letters), x=-0.17)
-    for ax, (metric, label) in zip(axes[1], METRICS):
+        ax.set_title(RAW_TITLE, fontsize=9, color=INK, pad=14 * SI_TEXT_SCALE)
+        panel_letter(ax, next(letters), x=-0.11)
+    for ax, (metric, label) in zip(bottom, METRICS):
         draw_ratio_violins(ax, pairs, meta, metric, label, example_ids)
         ax.set_title("Proteoforms identified in both runs, paired to MCW",
-                     fontsize=9, color=MUTED)
-        panel_letter(ax, next(letters), x=-0.17)
+                     fontsize=9, color=INK)
+        panel_letter(ax, next(letters), x=-0.24)
+    # the panels reuse the working figures' font sizes; enlarge all text for the SI
+    for text in fig.findobj(Text):
+        text.set_fontsize(text.get_fontsize() * SI_TEXT_SCALE)
     savefig(fig, "figS_precursor_snr")
     plt.close(fig)
 

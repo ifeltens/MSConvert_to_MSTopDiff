@@ -438,7 +438,8 @@ columns as the effect size.
 | `go_term_sharing.csv` | Per term enriched anywhere: which conditions and how many |
 | `go_method_contrasts.csv` | Every tested term × contrast × weighting: proteoform share of each arm, rank-biserial effect, P, FDR |
 | `go_proteoform_share.csv` | % of detected genes vs % of proteoforms per condition for selected terms (nucleosome, ribosome, membrane, …) |
-| `fig_go_method_comparison.{pdf,png}` | (A) term-concordance matrix, (B) genes vs proteoforms per condition, (C) contrast heatmap |
+| `fig5_go_method_comparison.{pdf,png}` | Main text Figure 5: (A) term-concordance matrix, (B) genes vs proteoforms per condition |
+| `figS_go_method_contrasts.{pdf,png}` | Supporting information: contrast heatmap (proteoform-weighted log2 share; `*` / `+` = FDR < 0.05, proteoform-weighted / presence) |
 
 ### Running
 
@@ -525,8 +526,8 @@ their drawing functions, so the panels are identical to the working figures).
 | Panel | Shows |
 | ----- | ----- |
 | A | MS1 total-ion chromatograms (0–40 min) of the three publication datasets (MCW, MagReSyn 0.5 % TFA, Cytiva 0.5 % TFA), read from each spectrum's scan-start-time / total-ion-current annotations in `data/mzML_noise/` by `thermo_noise.read_tic()` |
-| B | S/N change vs intensity change per commonly identified proteoform |
-| C | Spearman correlation of per-proteoform S/N changes between the eight bead preparations |
+| B | **Raw** instrument S/N of every identified, MS1-matched proteoform in each of the nine runs, including MCW (log scale; n above each violin) |
+| C | S/N change vs intensity change per commonly identified proteoform |
 | D | The most consistent gainers / losers across preparations, by name |
 
 Panel A draws three stacked axes sharing **one** x- and y-scale rather than
@@ -538,13 +539,13 @@ which is shown in full rather than clipped.
 
 | Panels | Show |
 | ------ | ---- |
-| A–C | **Raw** distributions of instrument S/N, FLASHDeconv S/N and apex MS1 intensity for every identified, MS1-matched proteoform in each of the nine runs, **including MCW** (log scale; n above each violin). Unpaired: each run contributes its own proteoforms |
-| D–F | The same three metrics as **paired** log2(bead / MCW) ratios over proteoforms identified in both runs |
+| A–B | **Raw** distributions of FLASHDeconv S/N and apex MS1 intensity, drawn like Figure 3B (which shows the instrument S/N). Unpaired: each run contributes its own proteoforms |
+| C–E | Instrument S/N, FLASHDeconv S/N and apex intensity as **paired** log2(bead / MCW) ratios over proteoforms identified in both runs |
 
 The working figures star the manuscript's example protein; the manuscript figures
 do not single it out (`MARK_EXAMPLE_PROTEIN = False`), though it still appears as an
 ordinary row of Figure 3D. Figure 3 is sized in inches (`FIG3_SIZE_IN`) so the
-heatmap rows just fit their 8 pt labels — font sizes are absolute, so resizing the
+heatmap rows fit their 10 pt labels — font sizes are absolute, so resizing the
 figure resizes the panels without changing the text. Also writes
 `fig3_tic_traces.csv` (the whole-run traces; panel A shows the `TIC_XLIM_MIN`
 window) and `precursor_snr_raw_summary.csv` (per run × metric: n, median,
