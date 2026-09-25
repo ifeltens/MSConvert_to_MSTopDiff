@@ -46,8 +46,9 @@ Outputs:
   go_method_contrasts.csv      every tested term x contrast x weighting (B)
   go_proteoform_share.csv      % of genes vs % of proteoforms per condition for
                                selected GO terms
-  fig5_go_method_comparison.{pdf,png}  main text Figure 5: (A) term concordance,
-                                       (B) % of genes vs % of proteoforms
+  fig5_go_method_comparison.{pdf,png}  main text Figure 5: (A) enriched cellular-
+                                       component terms, (B) term concordance,
+                                       (C) % of genes vs % of proteoforms
   figS_go_method_contrasts.{pdf,png}   SI: contrast heatmap (proteoform-weighted)
 
 Run:  conda run -n tdms python src/identification/go_method_comparison.py
@@ -63,7 +64,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.text import Text
-from matplotlib.transforms import blended_transform_factory
 from scipy import stats
 
 from go_enrichment import (REFERENCE, load_database_accessions, load_go,
@@ -87,12 +87,21 @@ SHARE_TERMS = {
     "GO:0005829": "cytosol",
 }
 SHARE_PANELS = ["nucleosome", "cytosolic ribosome", "membrane", "mitochondrion"]
+# Figure 5A: the most significant enriched (database background) cellular-
+# component terms, skipping a term whose identified genes overlap an already
+# chosen term's by more than DOTPLOT_MAX_JACCARD (ribosome / ribosomal subunit,
+# the extracellular vesicle / organelle family, ...).
+DOTPLOT_NAMESPACE = "CC"
+DOTPLOT_MAX_TERMS = 12
+DOTPLOT_MAX_JACCARD = 0.7
+DOTPLOT_SIZE_KEYS = (0.1, 0.3, 0.5)     # fractions of proteins in the size legend
 HEATMAP_NAMESPACE = "cellular_component"
 HEATMAP_MAX_TERMS = 18
 HEATMAP_LIMIT = 1.5   # log2 colour limit; larger ratios (small terms) saturate
 # Font sizes (pt)
 FS_PANEL, FS_LABEL, FS_TICK, FS_TICK_SMALL, FS_CELL, FS_MARK = 16, 11, 9.5, 8.5, 8.5, 11
 SI_TEXT_SCALE = 1.35  # every font size in the SI contrast heatmap, relative to the above
+FIG5_TEXT_SCALE = 1.2  # every font size in Figure 5, relative to the above
 # One-hue sequential (blue) and blue <-> red diverging with a gray midpoint.
 SURFACE, INK = "#fcfcfb", "#0b0b0b"
 SEQUENTIAL = LinearSegmentedColormap.from_list(
@@ -303,10 +312,103 @@ def sentence_case(name: str) -> str:
     return name[:1].upper() + name[1:]
 
 
-def panel_label(ax, letter: str, x: float, y: float = 1.02) -> None:
-    """Bold panel letter at (x, y) in axes coordinates."""
-    ax.text(x, y, letter, transform=ax.transAxes, fontsize=FS_PANEL,
-            fontweight="bold", ha="left", va="bottom")
+def dotplot_terms(enrich: pd.DataFrame, members: dict[str, frozenset[str]],
+                  max_terms: int = DOTPLOT_MAX_TERMS,
+                  max_jaccard: float = DOTPLOT_MAX_JACCARD) -> list[str]:
+    """GO ids for Figure 5A: cellular-component terms enriched (FDR < ALPHA) in
+    any condition, by smallest FDR, without near-duplicate gene sets."""
+    sub = enrich[(enrich["Direction"] == "e") & (enrich["Namespace"] == DOTPLOT_NAMESPACE)
+                 & (enrich["FDR"] < ALPHA)]
+    ranked = sub.groupby("GO")["FDR"].min().sort_values(kind="stable").index
+    chosen: list[str] = []
+    for term in ranked:
+        genes = members.get(term, frozenset())
+        if any(len(genes & members[t]) / len(genes | members[t]) > max_jaccard
+               for t in chosen):
+            continue
+        chosen.append(term)
+        if len(chosen) == max_terms:
+            break
+    return chosen
+
+
+def dot_area(fraction):
+    """Marker area (pt^2) for a fraction of a condition's proteins."""
+    return 700 * np.asarray(fraction) + 10
+
+
+def draw_enriched_terms(ax, enrich: pd.DataFrame, terms: list[str],
+                        order: list[str]) -> None:
+    """Dot plot: colour = log2 fold enrichment against the search database, size =
+    fraction of the condition's proteins annotated to the term (FDR is far below
+    the threshold for every plotted term, so it is not shown)."""
+    sub = enrich[(enrich["Direction"] == "e") & enrich["GO"].isin(terms)]
+    names = sub.drop_duplicates("GO").set_index("GO")["Name"]
+    row = {t: i for i, t in enumerate(terms)}
+    sc = ax.scatter(sub["Condition"].map({c: i for i, c in enumerate(order)}),
+                    sub["GO"].map(row), s=dot_area(sub["StudyCount"] / sub["StudyN"]),
+                    c=np.log2(sub["FoldEnrichment"]), cmap=SEQUENTIAL,
+                    edgecolors="0.3", linewidths=0.5, zorder=3)
+    ax.set_xticks(range(len(order)))
+    ax.set_xticklabels(order, rotation=45, ha="right", fontsize=FS_TICK)
+    ax.set_yticks(range(len(terms)))
+    ax.set_yticklabels([sentence_case(names[t]) for t in terms], fontsize=FS_TICK)
+    ax.set_xlim(-0.6, len(order) - 0.4)
+    ax.set_ylim(len(terms) - 0.4, -0.6)
+    ax.tick_params(length=0)
+    ax.grid(color="0.92", lw=0.7)
+    ax.set_axisbelow(True)
+    cax = ax.inset_axes([1.04, 0.0, 0.035, 0.45])
+    cbar = plt.colorbar(sc, cax=cax)
+    cbar.set_label("log$_2$ fold enrichment", fontsize=FS_LABEL)
+    cbar.ax.tick_params(labelsize=FS_TICK)
+    keys = [plt.Line2D([], [], ls="", marker="o", mfc="0.75", mec="0.3", mew=0.5,
+                       ms=float(np.sqrt(dot_area(f))), label=f"{f:.0%}")
+            for f in DOTPLOT_SIZE_KEYS]
+    ax.legend(handles=keys, title="% of proteins", fontsize=FS_TICK,
+              title_fontsize=FS_TICK, frameon=False, loc="upper left",
+              bbox_to_anchor=(1.02, 1.0), labelspacing=1.3, borderpad=0.2)
+
+
+def fig_extent(fig, axes) -> tuple[float, float]:
+    """Left edge and top of the axes' content (tick and axis labels, legends
+    included) in figure coordinates; draws the figure first."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    to_fig = fig.transFigure.inverted()
+    pts = [to_fig.transform(ax.get_tightbbox(renderer).get_points()) for ax in axes]
+    return min(p[0, 0] for p in pts), max(p[1, 1] for p in pts)
+
+
+def stretch_row_left(fig, row_axes: list, anchor_ax) -> None:
+    """Widen a row of axes leftwards, keeping its right edge, until its content
+    starts where `anchor_ax`'s does (the row above has long tick labels, so the
+    default margin leaves this row indented)."""
+    shift = fig_extent(fig, row_axes)[0] - fig_extent(fig, [anchor_ax])[0]
+    if shift <= 0:
+        return
+    x0 = row_axes[0].get_position().x0
+    x1 = row_axes[-1].get_position().x1
+    scale = (x1 - x0 + shift) / (x1 - x0)
+    for ax in row_axes:
+        pos = ax.get_position()
+        ax.set_position([x1 - (x1 - pos.x0) * scale, pos.y0,
+                         pos.width * scale, pos.height])
+
+
+def place_letters(fig, rows: list[list[tuple[list, str]]],
+                  fontsize: float = FS_PANEL) -> None:
+    """Bold panel letters at the top-left corner of each (axes group, letter):
+    letters of one row sit level with the row's highest content, and the first
+    letter of every row shares one left edge (the leftmost content of those
+    groups, tick and axis labels included). Call once the layout is final."""
+    boxes = [[(*fig_extent(fig, axes), letter) for axes, letter in row] for row in rows]
+    first_left = min(row[0][0] for row in boxes)
+    for row in boxes:
+        level = max(top for _, top, _ in row)
+        for i, (left, _, letter) in enumerate(row):
+            fig.text(first_left if i == 0 else left, level, letter, fontsize=fontsize,
+                     fontweight="bold", ha="left", va="bottom")
 
 
 def draw_concordance(ax, jac: pd.DataFrame, rho: pd.DataFrame) -> None:
@@ -335,7 +437,8 @@ def draw_concordance(ax, jac: pd.DataFrame, rho: pd.DataFrame) -> None:
     cbar.ax.tick_params(labelsize=FS_TICK)
 
 
-def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame) -> None:
+def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame,
+                      ncols: int = 2) -> None:
     """% of detected genes (open) vs % of proteoforms (filled) per condition."""
     x = np.arange(len(meta))
     colours = meta["Colour"].tolist()
@@ -349,7 +452,7 @@ def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame) -> None:
         ax.set_title(sentence_case(label), fontsize=FS_LABEL, loc="left")
         ax.set_ylim(0, max(sub["pct_genes"].max(), sub["pct_proteoforms"].max()) * 1.15)
         ax.set_xticks(x)
-        bottom_row = k >= len(axes) - 2
+        bottom_row = k >= len(axes) - ncols
         ax.set_xticklabels(meta["Condition"].tolist() if bottom_row else [],
                            rotation=60, ha="right", fontsize=FS_TICK_SMALL)
         ax.tick_params(axis="y", labelsize=FS_TICK)
@@ -357,16 +460,15 @@ def draw_share_panels(axes, shares: pd.DataFrame, meta: pd.DataFrame) -> None:
         ax.set_axisbelow(True)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
-        if k % 2 == 0:
+        if k % ncols == 0:
             ax.set_ylabel("% of condition", fontsize=FS_LABEL)
     # neutral legend keys: identity of the condition is carried by the x axis
     keys = [plt.Line2D([], [], ls="", marker="o", ms=7, mfc=SURFACE, mec="0.35",
                        mew=1.5, label="% of detected genes"),
             plt.Line2D([], [], ls="", marker="o", ms=7, mfc="0.35", mec=SURFACE,
                        label="% of proteoforms")]
-    axes[0].legend(handles=keys, frameon=False, fontsize=FS_TICK, ncol=2,
-                   loc="lower left", bbox_to_anchor=(0.55, 1.12))
-    panel_label(axes[0], "B", x=-0.3, y=1.12)
+    axes[-1].legend(handles=keys, frameon=False, fontsize=FS_TICK, ncol=2,
+                    loc="lower right", bbox_to_anchor=(1.0, 1.1), borderaxespad=0)
 
 
 def draw_contrast_heatmap(ax, results: pd.DataFrame, terms: list[str],
@@ -399,22 +501,26 @@ def draw_contrast_heatmap(ax, results: pd.DataFrame, terms: list[str],
     cbar.ax.tick_params(labelsize=FS_TICK)
 
 
-def draw_figures(meta, jac, rho, shares, results, members, contrasts) -> None:
-    """Main-text Figure 5 (concordance, gene vs proteoform shares) and the SI
-    contrast heatmap."""
-    fig = plt.figure(figsize=(16, 6.3))
-    outer = fig.add_gridspec(1, 2, width_ratios=[1.3, 1], wspace=0.25)
-    ax_a = fig.add_subplot(outer[0, 0])
-    draw_concordance(ax_a, jac, rho)
-    inner = outer[0, 1].subgridspec(2, 2, hspace=0.3, wspace=0.3)
-    share_axes = [fig.add_subplot(inner[i // 2, i % 2]) for i in range(4)]
-    draw_share_panels(share_axes, shares, meta)
-    # the square heatmap sits lower than panel B's top; put A level with B
-    b_top = fig.transFigure.inverted().transform(
-        share_axes[0].transAxes.transform((0, 1.12)))[1]
-    ax_a.text(-0.42, b_top, "A", fontsize=FS_PANEL, fontweight="bold", ha="left",
-              va="bottom", transform=blended_transform_factory(ax_a.transAxes,
-                                                               fig.transFigure))
+def draw_figures(meta, enrich, jac, rho, shares, results, members,
+                 contrasts) -> None:
+    """Main-text Figure 5 (enriched terms, concordance, gene vs proteoform
+    shares) and the SI contrast heatmap."""
+    order = meta["Condition"].tolist()
+    fig = plt.figure(figsize=(16, 12.4))
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.45, 1], hspace=0.5)
+    top = outer[0].subgridspec(1, 2, width_ratios=[1.05, 1], wspace=0.72)
+    ax_a = fig.add_subplot(top[0, 0])
+    draw_enriched_terms(ax_a, enrich, dotplot_terms(enrich, members), order)
+    ax_b = fig.add_subplot(top[0, 1])
+    draw_concordance(ax_b, jac, rho)
+    bottom = outer[1].subgridspec(1, len(SHARE_PANELS), wspace=0.3)
+    share_axes = [fig.add_subplot(bottom[0, i]) for i in range(len(SHARE_PANELS))]
+    draw_share_panels(share_axes, shares, meta, ncols=len(SHARE_PANELS))
+    for text in fig.findobj(Text):
+        text.set_fontsize(text.get_fontsize() * FIG5_TEXT_SCALE)
+    stretch_row_left(fig, share_axes, ax_a)
+    place_letters(fig, [[([ax_a], "A"), ([ax_b], "B")], [(share_axes, "C")]],
+                  fontsize=FS_PANEL * FIG5_TEXT_SCALE)
     savefig(fig, "fig5_go_method_comparison")
     plt.close(fig)
 
@@ -502,7 +608,7 @@ def main() -> None:
     sharing.to_csv(TABLES_DIR / "go_term_sharing.csv", index=False)
     results.to_csv(TABLES_DIR / "go_method_contrasts.csv", index=False)
     shares.to_csv(TABLES_DIR / "go_proteoform_share.csv", index=False)
-    draw_figures(meta, jac, rho, shares, results, members, contrasts)
+    draw_figures(meta, enrich, jac, rho, shares, results, members, contrasts)
     report(sets, pairs, sharing, counts, shares, results, contrasts)
     print("\nWrote: go_term_concordance.csv, go_term_sharing.csv, "
           "go_method_contrasts.csv, go_proteoform_share.csv,\n       "

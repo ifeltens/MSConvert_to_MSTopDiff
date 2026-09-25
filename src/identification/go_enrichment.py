@@ -35,7 +35,9 @@ Outputs:
   go_membrane_summary.csv     per-condition annotation fractions + discordant tests
   go_protein_annotations.csv  per-protein flags + per-condition presence
   go_resources.csv            ontology / annotation versions used
-  fig_go_enrichment.{pdf,png} cellular-component dot plot + membrane fractions
+  fig_go_membrane.{pdf,png}   membrane / transmembrane fraction per condition
+                              (response to reviewers; the enriched-term dot plot
+                              is Figure 5A, drawn by go_method_comparison.py)
 
 Run:  conda run -n tdms python src/identification/go_enrichment.py
 """
@@ -54,6 +56,7 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 from scipy import stats
 from goatools.anno.gaf_reader import GafReader
 from goatools.goea.go_enrichment_ns import GOEnrichmentStudyNS
@@ -87,8 +90,8 @@ TARGET_TERMS = [
 ]
 # Annotation classes tested bead-vs-MCW on the discordant proteins.
 TESTED_CLASSES = ["membrane", "transmembrane"]
-DOTPLOT_NAMESPACE = "CC"
-DOTPLOT_MAX_TERMS = 15
+# Membrane figure font sizes (pt): tick / legend, axis label.
+FS_TICK, FS_LABEL = 10.5, 12
 
 
 def protein_sets(long: pd.DataFrame, group_col: str) -> dict[str, set[str]]:
@@ -271,54 +274,46 @@ def membrane_summary(sets: dict[str, set[str]], cond_order: list[str],
     return summary
 
 
-def draw_dotplot(ax, enrich: pd.DataFrame, cond_order: list[str]) -> None:
-    """Most significant enriched cellular-component terms (database background):
-    dot size = fraction of the condition's proteins, colour = log2 fold enrichment
-    (every plotted term is far below the FDR threshold, so FDR is uninformative)."""
-    sub = enrich[(enrich["Background"] == "database") & (enrich["Direction"] == "e")
-                 & (enrich["Namespace"] == DOTPLOT_NAMESPACE) & (enrich["FDR"] < ALPHA)]
-    top = sub.groupby("Name")["FDR"].min().nsmallest(DOTPLOT_MAX_TERMS).index.tolist()
-    sub = sub[sub["Name"].isin(top)]
-    x = sub["Condition"].map({c: i for i, c in enumerate(cond_order)})
-    y = sub["Name"].map({t: i for i, t in enumerate(reversed(top))})
-    colour = np.log2(sub["FoldEnrichment"])
-    sc = ax.scatter(x, y, s=600 * sub["StudyCount"] / sub["StudyN"] + 8, c=colour,
-                    cmap="viridis",
-                    edgecolors="0.3", linewidths=0.4)
-    ax.set_xticks(range(len(cond_order)))
-    ax.set_xticklabels(cond_order, rotation=45, ha="right", fontsize=8)
-    ax.set_yticks(range(len(top)))
-    ax.set_yticklabels(list(reversed(top)), fontsize=8)
-    ax.set_xlim(-0.6, len(cond_order) - 0.4)
-    ax.set_ylim(-0.7, len(top) - 0.3)
-    ax.grid(color="0.92", lw=0.7)
-    ax.set_axisbelow(True)
-    ax.set_title("Enriched cellular components vs search database", fontsize=10)
-    plt.colorbar(sc, ax=ax, shrink=0.6,
-                 label="log$_2$ fold enrichment")
-
-
 def draw_membrane_bars(ax, summary: pd.DataFrame, meta: pd.DataFrame,
                        database_pct: dict[str, float]) -> None:
-    """% of each condition's proteins that are membrane-annotated / transmembrane."""
+    """% of each condition's proteins that are GO membrane-annotated (solid) or
+    carry a UniProt transmembrane segment (hatched); lines mark the search
+    database; * marks a bead condition whose discordant-protein Fisher test
+    against MCW is significant (BH < ALPHA)."""
     positions = meta["Position"].to_numpy()
-    styles = {"membrane": dict(offset=-0.2, hatch=None, label="GO membrane"),
-              "transmembrane": dict(offset=0.2, hatch="///",
-                                    label="UniProt transmembrane")}
+    styles = {"membrane": dict(offset=-0.2, hatch=None, ls="--",
+                               label="GO membrane (GO:0016020)"),
+              "transmembrane": dict(offset=0.2, hatch="///", ls=":",
+                                    label="UniProt transmembrane segment")}
+    keys = []
     for label, style in styles.items():
-        ax.bar(positions + style["offset"], summary[f"pct_{label}"], width=0.4,
+        pct = summary[f"pct_{label}"].to_numpy()
+        ax.bar(positions + style["offset"], pct, width=0.4,
                color=meta["Colour"].tolist(), edgecolor="0.2", linewidth=0.6,
-               hatch=style["hatch"], label=style["label"])
-        ax.axhline(database_pct[label], color="0.35", lw=1,
-                   ls="--" if label == "membrane" else ":")
+               hatch=style["hatch"])
+        ax.axhline(database_pct[label], color="0.35", lw=1.2, ls=style["ls"])
+        significant = (summary[f"{label}_fisher_p_BH"] < ALPHA).to_numpy()
+        for x, y in zip(positions[significant] + style["offset"], pct[significant]):
+            ax.text(x, y + 0.6, "*", ha="center", va="bottom", fontsize=16)
+        # legend keys in grey: the bar colours identify the condition
+        keys += [Patch(facecolor="0.85", edgecolor="0.2", hatch=style["hatch"],
+                       label=style["label"]),
+                 plt.Line2D([], [], color="0.35", lw=1.2, ls=style["ls"],
+                            label=f"search database, {label}")]
+    keys.append(plt.Line2D([], [], ls="", marker="$*$", ms=10, color="k",
+                           label="differs from MCW, BH p < 0.05"))
     ax.set_xticks(positions)
-    ax.set_xticklabels(meta["Condition"].tolist(), rotation=45, ha="right", fontsize=8)
-    ax.set_ylabel("% of identified proteins")
-    ax.set_title("Membrane proteins by condition "
-                 "(dashed / dotted = search-database %)", fontsize=10)
-    ax.legend(frameon=False, fontsize=8)
+    ax.set_xticklabels(meta["Condition"].tolist(), rotation=45, ha="right",
+                       fontsize=FS_TICK)
+    ax.tick_params(axis="y", labelsize=FS_TICK)
+    ax.set_ylabel("% of identified proteins", fontsize=FS_LABEL)
+    ax.set_ylim(0, 72)
+    ax.legend(handles=keys, frameon=False, fontsize=FS_TICK, ncol=3,
+              loc="upper center", bbox_to_anchor=(0.5, 1.0))
     ax.grid(axis="y", color="0.92", lw=0.7)
     ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
 
 
 def main() -> None:
@@ -370,11 +365,9 @@ def main() -> None:
     pd.DataFrame(sorted(versions.items()), columns=["Resource", "Version"]).to_csv(
         TABLES_DIR / "go_resources.csv", index=False)
 
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6), width_ratios=[1.25, 1])
-    draw_dotplot(axes[0], enrich, cond_order)
-    draw_membrane_bars(axes[1], summary, meta, database_pct)
-    fig.tight_layout()
-    savefig(fig, "fig_go_enrichment")
+    fig, ax = plt.subplots(figsize=(11, 5.5), layout="constrained")
+    draw_membrane_bars(ax, summary, meta, database_pct)
+    savefig(fig, "fig_go_membrane")
     plt.close(fig)
 
     pd.set_option("display.width", 250)
@@ -391,7 +384,7 @@ def main() -> None:
     print(summary.round(4).to_string(index=False))
     print("\nWrote: go_enrichment_results.csv, go_membrane_summary.csv, "
           "go_protein_annotations.csv,\n       go_resources.csv, "
-          "fig_go_enrichment.{pdf,png}")
+          "fig_go_membrane.{pdf,png}")
 
 
 if __name__ == "__main__":

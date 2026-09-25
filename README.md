@@ -393,7 +393,7 @@ and cached (so later runs are offline and reproducible).
 | `go_membrane_summary.csv` | Per-condition annotation fractions + discordant-protein Fisher tests vs MCW |
 | `go_protein_annotations.csv` | One row per identified protein: annotation flags + per-condition presence |
 | `go_resources.csv` | Ontology / annotation versions used |
-| `fig_go_enrichment.{pdf,png}` | Cellular-component dot plot (database background) + membrane / transmembrane fraction per condition |
+| `fig_go_membrane.{pdf,png}` | GO membrane vs UniProt transmembrane fraction per condition, against the search database; `*` = discordant-protein Fisher test vs MCW, BH p < 0.05 (for the response to reviewers) |
 
 ### Running
 
@@ -438,7 +438,7 @@ columns as the effect size.
 | `go_term_sharing.csv` | Per term enriched anywhere: which conditions and how many |
 | `go_method_contrasts.csv` | Every tested term × contrast × weighting: proteoform share of each arm, rank-biserial effect, P, FDR |
 | `go_proteoform_share.csv` | % of detected genes vs % of proteoforms per condition for selected terms (nucleosome, ribosome, membrane, …) |
-| `fig5_go_method_comparison.{pdf,png}` | Main text Figure 5: (A) term-concordance matrix, (B) genes vs proteoforms per condition |
+| `fig5_go_method_comparison.{pdf,png}` | Main text Figure 5: (A) most significant enriched cellular-component terms vs the search database (near-duplicate gene sets skipped; colour = log2 fold enrichment, size = % of proteins), (B) term-concordance matrix, (C) genes vs proteoforms per condition |
 | `figS_go_method_contrasts.{pdf,png}` | Supporting information: contrast heatmap (proteoform-weighted log2 share; `*` / `+` = FDR < 0.05, proteoform-weighted / presence) |
 
 ### Running
