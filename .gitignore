@@ -40,5 +40,8 @@ Thumbs.db
 /results/tables/mstopdiff_peaks_annotated.csv
 /results/tables/precursor_snr_matched.csv
 
+# Manuscript drafts (kept outside version control)
+/manuscript/
+
 # Test / tool caches
 .pytest_cache/
