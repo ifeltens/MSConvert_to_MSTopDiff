@@ -1,10 +1,10 @@
 Condition,FileName,identified,matched,match_rate,isotope_shifted
-MCW,20250721_ifeltens_MCW.raw,747,697,0.933,271
-MagReSyn 0.5% TFA,20250723_ifeltens_05_Hyd.raw,591,526,0.89,193
-MagReSyn 2% TFA,20250721_ifeltens_2_Hyd.raw,494,449,0.909,176
-MagReSyn 10% FA,20250721_ifeltens_10_Hyd.raw,582,534,0.918,234
-MagReSyn 20% FA,20250721_ifeltens_20_Hyd.raw,477,442,0.927,187
-Cytiva 0.5% TFA,20250723_ifeltens_05_Cyt.raw,568,526,0.926,232
-Cytiva 2% TFA,20250721_ifeltens_2_Cyt.raw,439,404,0.92,174
-Cytiva 10% FA,20250721_ifeltens_10_Cyt.raw,544,502,0.923,255
-Cytiva 20% FA,20250721_ifeltens_20_Cyt.raw,508,457,0.9,193
+MCW,20250721_ifeltens_MCW.raw,733,685,0.935,268
+MagReSyn 0.5% TFA,20250723_ifeltens_05_Hyd.raw,577,517,0.896,187
+MagReSyn 2% TFA,20250721_ifeltens_2_Hyd.raw,483,444,0.919,175
+MagReSyn 10% FA,20250721_ifeltens_10_Hyd.raw,569,530,0.931,228
+MagReSyn 20% FA,20250721_ifeltens_20_Hyd.raw,467,435,0.931,185
+Cytiva 0.5% TFA,20250723_ifeltens_05_Cyt.raw,558,521,0.934,220
+Cytiva 2% TFA,20250721_ifeltens_2_Cyt.raw,429,398,0.928,164
+Cytiva 10% FA,20250721_ifeltens_10_Cyt.raw,541,500,0.924,236
+Cytiva 20% FA,20250721_ifeltens_20_Cyt.raw,504,453,0.899,195

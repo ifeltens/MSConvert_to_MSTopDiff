@@ -8,7 +8,7 @@ hydrophobic proteins -- does that translate into preferential recovery of
 membrane (or other difficult-to-solubilise) proteins?
 
 Approach (protein level; a protein is "recovered" by a condition when any of its
-proteoforms has an FDR-confident PrSM there -- the same identification set as
+FDR-confident proteoforms is identified there -- the same identification set as
 proteoform_physiochemical_props.py, imported so the two agree exactly):
 
   1. GO enrichment per condition (goatools, Fisher's exact, BH FDR, annotation

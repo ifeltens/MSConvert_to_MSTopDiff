@@ -1,0 +1,11 @@
+Condition,CleanupMethod,RecoveryBuffer,Proteins,UniqueProteoforms,AnnotatedProteoforms,SubsequenceProteoforms,SubsequenceOnlyProteoforms
+"MCW 5% ACN, 0.1% FA",MCW,"5% ACN, 0.1% FA",228,733,478,428,255
+Cytiva 10% FA,Cytiva,10% FA,184,541,369,289,172
+Cytiva 20% FA,Cytiva,20% FA,158,504,335,263,169
+Cytiva 0.5% TFA,Cytiva,0.5% TFA,204,558,378,310,180
+Cytiva 2% TFA,Cytiva,2% TFA,156,429,274,261,155
+MagReSyn Hydroxyl 10% FA,MagReSyn Hydroxyl,10% FA,206,569,402,304,167
+MagReSyn Hydroxyl 20% FA,MagReSyn Hydroxyl,20% FA,186,467,322,256,145
+MagReSyn Hydroxyl 0.5% TFA,MagReSyn Hydroxyl,0.5% TFA,231,577,418,312,159
+MagReSyn Hydroxyl 2% TFA,MagReSyn Hydroxyl,2% TFA,173,483,318,296,165
+Total unique,Total unique,,347,1382,840,844,542

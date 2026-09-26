@@ -58,6 +58,7 @@ The code is grouped into five independent analysis pipelines under `src/`:
 | `proteoform_physiochemical_props.py` | Calculate biochemical properties (GRAVY, pI, aromaticity, instability) for FDR-confident proteoforms pulled directly from a ProSightPD `.tdReport`, labeled by cleanup condition. |
 | `physiochemical_stats.py` | Test whether the physiochemical property distributions (mass, pI, GRAVY) vary by cleanup method — by bead type and by condition — with effect sizes (shares the data pipeline of `proteoform_physiochemical_props.py`). |
 | `shared_proteoforms.py` | Compare identification scores of proteoforms shared across sample-cleanup conditions from a ProSightPD `.tdReport`. |
+| `identification_table.py` | Manuscript Table 1: proteins and proteoforms (unique, annotated-proteoform search, subsequence search) identified per cleanup condition. |
 | `go_enrichment.py` | Gene Ontology comparison of the proteins recovered by each cleanup method (goatools), with a focused test of membrane / transmembrane protein recovery. |
 | `go_method_comparison.py` | Method-vs-method GO comparison: do the methods enrich the same terms (overlap / correlation of their database-background enrichments), and do they recover different proportions of a term once genes are weighted by their number of proteoforms. |
 | `precursor_snr.py` | Dataset-wide paired comparison of precursor (MS1) S/N and intensity for commonly identified proteoforms, bead cleanups vs MCW (identifications from the `.tdReport`, MS1 signal from FLASHDeconv, instrument S/N from the raw files). |
@@ -238,8 +239,11 @@ starts with "Histone" — which excludes "Non-histone chromosomal protein HMG-�
 Uses the shared inputs — the `.tdReport` in `data/` and
 `config/experimental_design.csv` (see [Repository layout](#repository-layout) and
 [`data/README.md`](data/README.md)). Identification uses the same
-`ChemicalProteoformId` identity and PrSM-level q ≤ 0.01 confidence rule as
-`shared_proteoforms.py`.
+`ChemicalProteoformId` identity and confidence rule as `shared_proteoforms.py`:
+a proteoform is FDR-confident when it passes 1% global FDR at the proteoform
+level and its protein entry passes 1% global FDR at the protein level
+(`load_confident_proteoform_ids()`). This is the set TDViewer lists for the
+`.tdReport`.
 
 Conditions and their left-to-right order, colours and bead-type grouping are set
 by the `CONDITIONS` list (all nine included files: MCW, then the MagReSyn and
@@ -323,6 +327,8 @@ approaches. The script compares three conditions by default:
 Key analysis decisions (see the module docstring for details):
 
 * **Proteoform identity** = `ChemicalProteoformId` (sequence + modifications + mass).
+* **Identified** = 1% global FDR at the proteoform and protein levels
+  (`load_confident_proteoform_ids()`).
 * **Per-condition score** = the best (maximum) `kelleher_negLog_pScore` over that
   proteoform's FDR-passing hits (PrSM-level q-value ≤ 0.01) in that condition's files.
 * **"Shared"** = identified in *every* compared condition.
@@ -361,12 +367,46 @@ conda run -n tdms python src/identification/shared_proteoforms.py
 
 ---
 
+## Identification counts, Table 1 (`identification_table.py`)
+
+Counts proteins and proteoforms per cleanup condition for manuscript Table 1,
+using the same confident proteoform set as the other identification scripts
+(1% global FDR at the proteoform and protein levels; the set TDViewer lists).
+A proteoform is identified in a condition when it has a PrSM in that run, and is
+attributed to the annotated-proteoform or subsequence search by the ProSightPD
+result set the PrSM came from.
+
+| Column | Description |
+| ------ | ----------- |
+| `Proteins` | Distinct protein accessions (entries passing protein-level FDR) |
+| `UniqueProteoforms` | Distinct proteoforms identified by either search |
+| `AnnotatedProteoforms` | Identified by the annotated-proteoform search |
+| `SubsequenceProteoforms` | Identified by the subsequence search (overlaps the annotated count) |
+| `SubsequenceOnlyProteoforms` | Identified by the subsequence search only; Annotated + SubsequenceOnly = Unique |
+
+The final `Total unique` row counts distinct entries across all conditions. Row
+order follows `TABLE_CONDITIONS` in the script.
+
+### Outputs
+
+| File | Description |
+| ---- | ----------- |
+| `table1_identifications.csv` | One row per condition plus the `Total unique` row |
+
+### Running
+
+```bash
+conda run -n tdms python src/identification/identification_table.py
+```
+
+---
+
 ## GO comparison of recovered proteins (`go_enrichment.py`)
 
 Asks whether the cleanup methods recover different **classes of protein** — in
 particular whether the SDS-compatible bead workflows preferentially recover
 membrane proteins. Works at the protein level: a protein counts as recovered by a
-condition when any of its proteoforms has an FDR-confident PrSM there (the same
+condition when any of its FDR-confident proteoforms is identified there (the same
 identification set as `proteoform_physiochemical_props.py`, imported via
 `load_dataset()`). A proteoform consistent with several database entries counts
 towards each.

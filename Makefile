@@ -28,6 +28,7 @@ mods:
 #     go_method_comparison also need data/go/; precursor_snr needs data/flashdeconv/*_ms1.tsv and
 #     data/mzML_noise/) ---
 identification:
+	$(PY) src/identification/identification_table.py
 	$(PY) src/identification/shared_proteoforms.py
 	$(PY) src/identification/proteoform_physiochemical_props.py
 	$(PY) src/identification/physiochemical_stats.py

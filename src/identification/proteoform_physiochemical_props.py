@@ -11,8 +11,11 @@ average mass) are now read straight from the ChemicalProteoform table of the
 
 Decisions (mirroring shared_proteoforms.py):
   - proteoform identity   = ChemicalProteoformId (sequence + mods + mass)
-  - "identified"          = has a PrSM-level (AggregationLevel 0) hit with
-                            GlobalQvalue <= 0.01 in that condition's file(s)
+  - "identified"          = passes 1% global FDR at the proteoform level
+                            (AggregationLevel 1) and at the protein level
+                            (AggregationLevel 3), as TDViewer reports it, and has
+                            a PrSM hit (AggregationLevel 0, q <= 0.01) in that
+                            condition's file(s)
   - conditions compared   = every included file in experimental_design.csv,
                             grouped by bead type (MCW / MagReSyn / Cytiva)
 
@@ -62,8 +65,13 @@ DESIGN = ROOT / "config" / "experimental_design.csv"
 FIGURES_DIR = ROOT / "results" / "figures"
 TABLES_DIR = ROOT / "results" / "tables"
 
-# PrSM-level (AggregationLevel 0) q-value threshold for a confident identification.
+# Global q-value thresholds per .tdReport AggregationLevel
+# (0 = PrSM, 1 = proteoform, 3 = protein entry).
 PRSM_QVALUE_MAX = 0.01
+PROTEOFORM_QVALUE_MAX = 0.01
+PROTEIN_QVALUE_MAX = 0.01
+PROTEOFORM_LEVEL = 1
+PROTEIN_LEVEL = 3
 
 # All conditions, grouped by bead type. Tuple fields:
 #   (Cleanup, Resuspension, BeadGroup, x-axis label, colour)
@@ -170,10 +178,38 @@ def build_condition_meta(con: sqlite3.Connection) -> pd.DataFrame:
     return meta
 
 
+# Proteoforms at one AggregationLevel passing its global q-value, with their
+# protein entries. Each level's q-value is stored on one representative hit, so
+# proteoforms map to entries through BiologicalProteoform -> Isoform.
+PASSING_PROTEOFORM_ENTRY_SQL = """
+    SELECT DISTINCT h.ChemicalProteoformId, iso.EntryId
+    FROM GlobalQualitativeConfidence g
+    JOIN Hit h                   ON h.Id = g.HitId
+    JOIN BiologicalProteoform bp ON bp.ChemicalProteoformId = h.ChemicalProteoformId
+    JOIN Isoform iso             ON iso.Id = bp.IsoformId
+    WHERE g.AggregationLevel = ? AND g.GlobalQvalue <= ?
+"""
+
+
+def load_passing_protein_entries(con: sqlite3.Connection) -> set[int]:
+    """Entry ids passing protein-level global FDR."""
+    rows = con.execute(PASSING_PROTEOFORM_ENTRY_SQL, [PROTEIN_LEVEL, PROTEIN_QVALUE_MAX])
+    return {entry for _, entry in rows}
+
+
+def load_confident_proteoform_ids(con: sqlite3.Connection) -> set[int]:
+    """ChemicalProteoformIds passing proteoform-level global FDR whose protein
+    entry (any, if ambiguous) also passes protein-level global FDR."""
+    entries = load_passing_protein_entries(con)
+    rows = con.execute(PASSING_PROTEOFORM_ENTRY_SQL, [PROTEOFORM_LEVEL, PROTEOFORM_QVALUE_MAX])
+    return {cp for cp, entry in rows if entry in entries}
+
+
 def load_confident_proteoforms(con: sqlite3.Connection,
                                file_ids: list[int]) -> pd.DataFrame:
-    """One row per (ChemicalProteoformId, DataFileId) that has at least one
-    FDR-passing PrSM hit in that file. Returns: ChemicalProteoformId, DataFileId."""
+    """One row per (ChemicalProteoformId, DataFileId) for a confident proteoform
+    (load_confident_proteoform_ids) with at least one FDR-passing PrSM hit in that
+    file. Returns: ChemicalProteoformId, DataFileId."""
     placeholders = ",".join("?" for _ in file_ids)
     q = f"""
         SELECT DISTINCT h.ChemicalProteoformId AS ChemicalProteoformId,
@@ -185,7 +221,9 @@ def load_confident_proteoforms(con: sqlite3.Connection,
           AND h.DataFileId IN ({placeholders})
     """
     params = [PRSM_QVALUE_MAX, *file_ids]
-    return pd.read_sql_query(q, con, params=params)
+    hits = pd.read_sql_query(q, con, params=params)
+    confident = load_confident_proteoform_ids(con)
+    return hits[hits["ChemicalProteoformId"].isin(confident)].reset_index(drop=True)
 
 
 def load_annotation(con: sqlite3.Connection) -> pd.DataFrame:
@@ -395,7 +433,8 @@ def main() -> None:
 
     n_hist = int(props["IsHistone"].sum())
     n_u = int(props["ContainsU"].sum())
-    print(f"\nFDR-confident proteoforms (q<= {PRSM_QVALUE_MAX}): {len(confident_ids)}"
+    print(f"\nFDR-confident proteoforms (proteoform + protein q <= {PROTEOFORM_QVALUE_MAX}):"
+          f" {len(confident_ids)}"
           f"  ({n_hist} histone, {len(confident_ids) - n_hist} non-histone;"
           f" {n_u} with U->C)")
 

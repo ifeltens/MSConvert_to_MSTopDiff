@@ -22,9 +22,9 @@ GO:0003012,True,True,True,True,True,True,True,True,True,9,BP,muscle system proce
 GO:0003674,True,True,True,True,True,True,False,False,False,6,MF,molecular_function
 GO:0003676,True,True,True,True,True,True,True,True,True,9,MF,nucleic acid binding
 GO:0003677,True,True,True,True,True,True,True,True,True,9,MF,DNA binding
-GO:0003682,False,False,True,False,False,False,False,False,True,2,MF,chromatin binding
+GO:0003682,False,False,False,True,False,False,False,False,True,2,MF,chromatin binding
 GO:0003723,True,True,True,True,True,True,True,True,True,9,MF,RNA binding
-GO:0003729,False,True,False,False,False,False,False,False,False,1,MF,mRNA binding
+GO:0003729,False,True,False,True,False,False,False,False,False,2,MF,mRNA binding
 GO:0003735,True,True,True,True,True,True,True,True,True,9,MF,structural constituent of ribosome
 GO:0004129,False,True,True,True,True,False,False,False,False,4,MF,cytochrome-c oxidase activity
 GO:0004601,False,False,False,False,False,True,False,False,False,1,MF,peroxidase activity
@@ -32,10 +32,11 @@ GO:0004673,True,True,False,True,True,True,False,False,False,5,MF,protein histidi
 GO:0004857,False,True,False,True,False,False,False,False,False,2,MF,enzyme inhibitor activity
 GO:0004864,False,True,False,True,False,False,False,False,False,2,MF,protein phosphatase inhibitor activity
 GO:0005198,True,True,True,True,True,True,True,True,True,9,MF,structural molecule activity
+GO:0005261,True,False,False,False,False,False,False,False,False,1,MF,monoatomic cation channel activity
 GO:0005488,True,True,True,True,True,True,True,True,True,9,MF,binding
 GO:0005515,True,True,True,True,True,True,True,True,True,9,MF,protein binding
 GO:0005575,True,True,False,True,False,True,False,False,False,4,CC,cellular_component
-GO:0005576,False,True,False,True,False,True,False,False,False,3,CC,extracellular region
+GO:0005576,False,False,False,False,False,True,False,False,False,1,CC,extracellular region
 GO:0005634,True,True,True,True,True,True,True,True,True,9,CC,nucleus
 GO:0005654,True,True,True,True,True,True,True,True,True,9,CC,nucleoplasm
 GO:0005681,True,False,False,False,False,False,False,False,False,1,CC,spliceosomal complex
@@ -50,7 +51,7 @@ GO:0005694,True,True,True,True,True,True,True,True,True,9,CC,chromosome
 GO:0005730,True,True,True,True,True,True,True,True,True,9,CC,nucleolus
 GO:0005737,True,True,True,True,True,True,True,True,True,9,CC,cytoplasm
 GO:0005739,True,True,True,True,True,True,True,True,True,9,CC,mitochondrion
-GO:0005742,False,False,False,False,True,False,False,False,False,1,CC,mitochondrial outer membrane translocase complex
+GO:0005742,True,False,False,False,True,False,False,False,False,2,CC,mitochondrial outer membrane translocase complex
 GO:0005743,True,True,True,True,True,True,True,True,True,9,CC,mitochondrial inner membrane
 GO:0005758,True,True,False,False,False,False,False,False,False,2,CC,mitochondrial intermembrane space
 GO:0005783,True,True,True,True,True,True,True,True,True,9,CC,endoplasmic reticulum
@@ -74,7 +75,7 @@ GO:0006364,True,True,True,True,True,True,True,True,True,9,BP,rRNA processing
 GO:0006396,True,True,True,True,True,True,False,True,True,8,BP,RNA processing
 GO:0006412,True,True,True,True,True,True,True,True,True,9,BP,translation
 GO:0006417,False,False,False,True,False,False,False,False,False,1,BP,regulation of translation
-GO:0006457,True,True,False,True,False,True,False,True,True,6,BP,protein folding
+GO:0006457,True,False,False,True,False,True,False,True,True,5,BP,protein folding
 GO:0006616,True,False,False,False,False,True,False,False,False,2,BP,"SRP-dependent cotranslational protein targeting to membrane, translocation"
 GO:0006753,True,True,False,True,True,False,False,False,False,4,BP,nucleoside phosphate metabolic process
 GO:0006754,True,True,True,True,True,True,True,True,True,9,BP,ATP biosynthetic process
@@ -86,11 +87,11 @@ GO:0007276,True,True,True,True,True,True,True,True,True,9,BP,gamete generation
 GO:0007283,True,True,True,True,True,True,True,True,True,9,BP,spermatogenesis
 GO:0008150,True,True,True,True,True,True,True,True,True,9,BP,biological_process
 GO:0008152,True,True,True,True,True,True,True,True,True,9,BP,metabolic process
-GO:0008324,True,False,False,False,False,False,False,False,False,1,MF,monoatomic cation transmembrane transporter activity
+GO:0008324,True,True,False,False,False,False,False,False,False,2,MF,monoatomic cation transmembrane transporter activity
 GO:0008379,True,True,False,True,False,True,False,False,False,4,MF,thioredoxin peroxidase activity
 GO:0008426,False,True,False,False,False,False,False,False,False,1,MF,protein kinase C inhibitor activity
 GO:0008535,True,False,False,False,False,False,False,False,False,1,BP,respiratory chain complex IV assembly
-GO:0009055,True,False,False,False,False,False,False,False,False,1,MF,electron transfer activity
+GO:0009055,True,False,False,False,True,False,False,False,False,2,MF,electron transfer activity
 GO:0009058,True,True,True,True,True,True,True,True,True,9,BP,biosynthetic process
 GO:0009059,True,True,True,True,True,True,True,True,True,9,BP,macromolecule biosynthetic process
 GO:0009060,True,True,True,True,True,True,True,True,True,9,BP,aerobic respiration
@@ -108,26 +109,26 @@ GO:0009205,True,True,True,True,True,True,True,True,True,9,BP,purine ribonucleosi
 GO:0009206,True,True,True,True,True,True,True,True,True,9,BP,purine ribonucleoside triphosphate biosynthetic process
 GO:0009259,True,True,False,True,True,True,False,True,True,7,BP,ribonucleotide metabolic process
 GO:0009260,True,True,True,True,True,True,True,True,True,9,BP,ribonucleotide biosynthetic process
-GO:0009438,False,True,False,False,False,False,False,False,False,1,BP,methylglyoxal metabolic process
-GO:0009607,False,True,False,False,True,True,False,False,False,3,BP,response to biotic stimulus
+GO:0009607,False,False,False,True,True,True,False,False,False,3,BP,response to biotic stimulus
 GO:0009617,True,True,True,True,True,True,True,True,True,9,BP,response to bacterium
-GO:0009890,False,True,False,True,True,False,False,True,False,4,BP,negative regulation of biosynthetic process
+GO:0009890,False,True,False,True,True,True,False,False,False,4,BP,negative regulation of biosynthetic process
 GO:0009892,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of metabolic process
 GO:0009987,True,True,True,True,True,True,True,True,True,9,BP,cellular process
-GO:0010558,False,True,False,True,True,False,False,True,False,4,BP,negative regulation of macromolecule biosynthetic process
+GO:0010558,False,True,False,True,True,True,False,False,False,4,BP,negative regulation of macromolecule biosynthetic process
 GO:0010605,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of macromolecule metabolic process
 GO:0010629,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of gene expression
 GO:0014069,True,True,False,True,True,True,True,True,True,8,CC,postsynaptic density
+GO:0015075,True,False,False,False,False,False,False,False,False,1,MF,monoatomic ion transmembrane transporter activity
 GO:0015078,True,True,True,True,True,True,True,True,True,9,MF,proton transmembrane transporter activity
 GO:0015252,True,True,True,True,True,True,True,True,True,9,MF,proton channel activity
 GO:0015399,True,False,False,False,False,False,False,False,False,1,MF,primary active transmembrane transporter activity
-GO:0015453,True,False,True,False,True,False,False,False,False,3,MF,oxidoreduction-driven active transmembrane transporter activity
+GO:0015453,True,True,True,False,True,False,False,False,False,4,MF,oxidoreduction-driven active transmembrane transporter activity
 GO:0015934,True,True,True,True,True,True,True,True,True,9,CC,large ribosomal subunit
 GO:0015935,True,True,True,True,True,True,True,True,True,9,CC,small ribosomal subunit
 GO:0015980,True,True,True,True,True,True,True,True,True,9,BP,energy derivation by oxidation of organic compounds
 GO:0015986,True,True,True,True,True,True,True,True,True,9,BP,proton motive force-driven ATP synthesis
 GO:0016043,True,True,True,True,True,True,True,True,True,9,BP,cellular component organization
-GO:0016070,True,False,False,True,False,False,False,False,False,2,BP,RNA metabolic process
+GO:0016070,False,True,False,True,False,False,False,False,False,2,BP,RNA metabolic process
 GO:0016072,True,True,True,True,True,True,True,True,True,9,BP,rRNA metabolic process
 GO:0016209,True,True,False,True,True,True,False,False,False,5,MF,antioxidant activity
 GO:0016272,True,True,True,False,False,False,True,False,True,5,CC,prefoldin complex
@@ -151,22 +152,22 @@ GO:0021762,False,True,False,True,False,True,False,False,False,3,BP,substantia ni
 GO:0022414,True,True,True,True,True,True,True,True,True,9,BP,reproductive process
 GO:0022607,True,True,True,True,True,True,True,True,True,9,BP,cellular component assembly
 GO:0022613,True,True,True,True,True,True,True,True,True,9,BP,ribonucleoprotein complex biogenesis
-GO:0022618,True,True,False,False,False,False,False,False,False,2,BP,protein-RNA complex assembly
+GO:0022618,False,True,False,False,False,False,False,False,False,1,BP,protein-RNA complex assembly
 GO:0022625,True,True,True,True,True,True,True,True,True,9,CC,cytosolic large ribosomal subunit
 GO:0022626,True,True,True,True,True,True,True,True,True,9,CC,cytosolic ribosome
 GO:0022627,True,True,True,True,True,True,True,True,True,9,CC,cytosolic small ribosomal subunit
-GO:0022853,True,False,False,False,False,False,False,True,False,2,MF,active monoatomic ion transmembrane transporter activity
+GO:0022853,True,True,False,False,False,False,False,True,True,4,MF,active monoatomic ion transmembrane transporter activity
 GO:0022900,True,True,True,True,True,True,True,True,True,9,BP,electron transport chain
 GO:0022904,True,True,True,True,True,True,True,True,True,9,BP,respiratory electron transport chain
-GO:0030054,True,True,True,True,True,True,True,True,True,9,CC,cell junction
+GO:0030054,True,True,True,True,True,True,False,True,True,8,CC,cell junction
 GO:0030055,True,True,True,True,True,True,True,True,True,9,CC,cell-substrate junction
-GO:0030234,False,True,False,True,False,False,False,False,False,2,MF,enzyme regulator activity
-GO:0030261,True,False,True,True,False,False,False,True,True,5,BP,chromosome condensation
+GO:0030234,False,True,False,False,False,False,False,False,False,1,MF,enzyme regulator activity
+GO:0030261,True,False,True,True,False,False,False,True,False,4,BP,chromosome condensation
 GO:0030490,True,True,False,True,False,True,False,False,False,4,BP,maturation of SSU-rRNA
 GO:0030527,True,True,True,True,True,True,True,True,True,9,MF,structural constituent of chromatin
 GO:0030532,True,False,False,False,False,False,False,False,False,1,CC,small nuclear ribonucleoprotein complex
 GO:0030684,True,True,True,True,True,True,True,True,True,9,CC,preribosome
-GO:0031372,False,True,False,True,True,False,False,False,False,3,CC,UBC13-MMS2 complex
+GO:0031372,False,True,False,True,False,False,False,False,False,2,CC,UBC13-MMS2 complex
 GO:0031386,True,True,True,True,True,True,True,True,True,9,MF,protein tag activity
 GO:0031490,True,True,True,True,True,True,True,True,True,9,MF,chromatin DNA binding
 GO:0031491,True,True,True,True,True,True,True,True,True,9,MF,nucleosome binding
@@ -174,10 +175,9 @@ GO:0031492,True,True,True,True,True,True,True,True,True,9,MF,nucleosomal DNA bin
 GO:0031507,True,True,True,True,True,True,True,True,True,9,BP,heterochromatin formation
 GO:0031966,True,True,True,True,True,True,True,True,True,9,CC,mitochondrial membrane
 GO:0031970,True,True,False,False,False,False,False,False,False,2,CC,organelle envelope lumen
-GO:0031974,True,True,False,False,False,True,False,False,False,3,CC,membrane-enclosed lumen
+GO:0031974,True,True,False,False,False,False,False,False,False,2,CC,membrane-enclosed lumen
 GO:0031982,True,True,True,True,True,True,True,True,True,9,CC,vesicle
 GO:0032040,True,True,True,True,True,True,True,True,True,9,CC,small-subunit processome
-GO:0032392,True,False,False,False,False,False,False,False,False,1,BP,DNA geometric change
 GO:0032501,False,False,False,False,True,False,False,False,False,1,BP,multicellular organismal process
 GO:0032986,False,True,False,True,True,False,False,False,False,3,BP,protein-DNA complex disassembly
 GO:0032991,True,True,True,True,True,True,True,True,True,9,CC,protein-containing complex
@@ -188,7 +188,6 @@ GO:0033177,True,False,False,False,False,False,True,True,False,3,CC,"proton-trans
 GO:0033617,True,False,False,False,False,False,False,False,False,1,BP,mitochondrial respiratory chain complex IV assembly
 GO:0033750,False,False,False,True,False,False,False,False,False,1,BP,ribosome localization
 GO:0034242,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of syncytium formation by plasma membrane fusion
-GO:0034502,False,False,False,False,False,False,False,False,True,1,BP,protein localization to chromosome
 GO:0034551,False,False,False,False,False,False,True,False,False,1,BP,mitochondrial respiratory chain complex III assembly
 GO:0034654,True,False,False,False,False,False,False,False,False,1,BP,nucleobase-containing compound biosynthetic process
 GO:0034693,True,True,False,False,False,False,False,False,False,2,CC,U11/U12 snRNP
@@ -209,7 +208,7 @@ GO:0042743,True,True,False,True,True,True,False,True,False,6,BP,hydrogen peroxid
 GO:0042744,False,False,False,False,False,True,False,False,False,1,BP,hydrogen peroxide catabolic process
 GO:0042776,True,True,True,True,True,True,False,True,True,8,BP,proton motive force-driven mitochondrial ATP synthesis
 GO:0043170,True,True,True,True,True,True,True,True,True,9,BP,macromolecule metabolic process
-GO:0043207,False,True,False,False,True,True,False,False,False,3,BP,response to external biotic stimulus
+GO:0043207,False,False,False,False,True,True,False,False,False,2,BP,response to external biotic stimulus
 GO:0043226,True,True,True,True,True,True,True,True,True,9,CC,organelle
 GO:0043227,True,True,True,True,True,True,True,True,True,9,CC,membrane-bounded organelle
 GO:0043228,True,True,True,True,True,True,True,True,True,9,CC,membraneless organelle
@@ -217,21 +216,22 @@ GO:0043229,True,True,True,True,True,True,True,True,True,9,CC,intracellular organ
 GO:0043230,True,True,True,True,True,True,True,True,True,9,CC,extracellular organelle
 GO:0043231,True,True,True,True,True,True,True,True,True,9,CC,intracellular membrane-bounded organelle
 GO:0043232,True,True,True,True,True,True,True,True,True,9,CC,intracellular membraneless organelle
-GO:0043233,True,True,False,False,False,True,False,False,False,3,CC,organelle lumen
+GO:0043233,True,True,False,False,False,False,False,False,False,2,CC,organelle lumen
 GO:0043505,True,True,False,True,True,True,True,True,True,8,CC,CENP-A containing nucleosome
 GO:0043933,True,True,True,True,True,True,True,True,True,9,BP,protein-containing complex organization
 GO:0044085,True,True,True,True,True,True,True,True,True,9,BP,cellular component biogenesis
-GO:0044183,True,False,False,True,False,True,False,False,True,4,MF,protein folding chaperone
+GO:0044183,True,False,False,False,False,True,False,False,True,3,MF,protein folding chaperone
 GO:0044238,True,True,True,True,True,True,True,True,True,9,BP,primary metabolic process
 GO:0044391,True,True,True,True,True,True,True,True,True,9,CC,ribosomal subunit
 GO:0044419,False,True,False,True,True,True,False,False,False,4,BP,biological process involved in interspecies interaction between organisms
 GO:0044877,True,True,True,True,True,True,True,True,False,8,MF,protein-containing complex binding
-GO:0045087,False,True,True,True,True,True,True,True,True,8,BP,innate immune response
+GO:0045087,True,True,True,True,True,True,True,True,True,9,BP,innate immune response
 GO:0045202,True,True,True,True,True,True,False,True,True,8,CC,synapse
 GO:0045259,True,True,True,True,True,True,True,True,True,9,CC,proton-transporting ATP synthase complex
 GO:0045275,True,False,False,False,True,False,False,True,True,4,CC,respiratory chain complex III
 GO:0045277,True,True,True,True,True,True,True,True,True,9,CC,respiratory chain complex IV
 GO:0045296,True,True,True,True,True,True,False,True,True,8,MF,cadherin binding
+GO:0045309,False,True,False,False,False,False,False,False,False,1,MF,protein phosphorylated amino acid binding
 GO:0045333,True,True,True,True,True,True,True,True,True,9,BP,cellular respiration
 GO:0045814,True,True,True,True,True,True,True,True,True,9,BP,"negative regulation of gene expression, epigenetic"
 GO:0045910,True,False,True,False,False,False,False,False,False,2,BP,negative regulation of DNA recombination
@@ -247,36 +247,35 @@ GO:0046982,True,True,True,True,True,True,True,True,True,9,MF,protein heterodimer
 GO:0046983,True,True,True,True,True,True,True,True,True,9,MF,protein dimerization activity
 GO:0048027,False,True,False,True,False,False,False,False,False,2,MF,mRNA 5'-UTR binding
 GO:0048232,True,True,True,True,True,True,True,True,True,9,BP,male gamete generation
-GO:0048306,True,True,True,True,False,True,True,True,True,8,MF,calcium-dependent protein binding
+GO:0048306,True,True,True,False,False,True,True,True,True,7,MF,calcium-dependent protein binding
 GO:0048519,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of biological process
 GO:0048523,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of cellular process
 GO:0048609,True,True,True,True,True,True,True,True,True,9,BP,multicellular organismal reproductive process
 GO:0048770,False,True,False,True,False,False,False,False,False,2,CC,pigment granule
-GO:0048857,False,True,False,False,False,False,False,False,False,1,BP,neural nucleus development
+GO:0048857,False,True,False,True,False,False,False,False,False,2,BP,neural nucleus development
 GO:0050786,True,True,True,True,False,True,True,True,False,7,MF,RAGE receptor binding
 GO:0050815,False,True,False,True,False,False,False,False,False,2,MF,phosphoserine residue binding
-GO:0050821,False,False,False,True,False,False,False,False,False,1,BP,protein stabilization
 GO:0050830,False,False,True,False,True,False,True,True,True,5,BP,defense response to Gram-positive bacterium
-GO:0050839,True,True,True,True,True,True,False,True,False,7,MF,cell adhesion molecule binding
+GO:0050839,True,True,False,True,True,True,False,True,False,6,MF,cell adhesion molecule binding
 GO:0051053,False,False,True,False,False,False,False,False,False,1,BP,negative regulation of DNA metabolic process
-GO:0051128,True,True,True,True,True,True,False,True,True,8,BP,regulation of cellular component organization
+GO:0051128,True,True,True,True,True,True,False,True,False,7,BP,regulation of cellular component organization
 GO:0051129,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of cellular component organization
 GO:0051246,False,False,False,True,False,False,False,False,False,1,BP,regulation of protein metabolic process
 GO:0051248,False,True,False,False,False,False,False,False,False,1,BP,negative regulation of protein metabolic process
 GO:0051276,True,True,False,True,True,False,False,False,False,4,BP,chromosome organization
-GO:0051707,False,True,False,True,True,True,False,False,False,4,BP,response to other organism
+GO:0051707,False,False,False,True,True,True,False,False,True,4,BP,response to other organism
 GO:0051920,True,True,False,True,True,True,False,True,False,6,MF,peroxiredoxin activity
-GO:0055086,True,True,False,True,True,False,False,True,False,5,BP,nucleobase-containing small molecule metabolic process
+GO:0055086,True,True,False,True,True,False,False,False,False,4,BP,nucleobase-containing small molecule metabolic process
 GO:0055105,True,True,True,True,True,True,True,True,False,8,MF,ubiquitin-protein transferase inhibitor activity
 GO:0055106,True,True,False,True,True,True,False,True,False,6,MF,ubiquitin-protein transferase regulator activity
 GO:0060142,True,True,True,True,True,True,True,True,True,9,BP,regulation of syncytium formation by plasma membrane fusion
-GO:0060255,False,True,True,True,False,False,False,False,False,3,BP,regulation of macromolecule metabolic process
+GO:0060255,False,True,False,True,False,False,False,False,False,2,BP,regulation of macromolecule metabolic process
 GO:0061644,True,True,False,True,True,True,False,True,True,7,BP,protein localization to CENP-A containing chromatin
 GO:0061844,True,True,True,True,True,True,True,True,True,9,BP,antimicrobial humoral immune response mediated by antimicrobial peptide
 GO:0065003,True,True,True,True,True,True,True,True,True,9,BP,protein-containing complex assembly
 GO:0065004,True,True,True,True,True,True,True,True,True,9,BP,protein-DNA complex assembly
 GO:0065010,True,True,True,True,True,True,True,True,True,9,CC,extracellular membrane-bounded organelle
-GO:0070013,True,True,False,False,False,True,False,False,False,3,CC,intracellular organelle lumen
+GO:0070013,True,True,False,False,False,False,False,False,False,2,CC,intracellular organelle lumen
 GO:0070062,True,True,True,True,True,True,True,True,True,9,CC,extracellular exosome
 GO:0070069,True,True,True,True,True,True,True,True,True,9,CC,cytochrome complex
 GO:0070161,True,True,True,True,True,True,True,True,True,9,CC,anchoring junction
@@ -294,10 +293,8 @@ GO:0071014,True,False,False,False,False,False,False,False,False,1,CC,post-mRNA r
 GO:0071016,True,True,False,False,False,False,False,False,False,2,CC,U12-type precatalytic spliceosome
 GO:0071018,True,True,False,False,False,False,False,False,False,2,CC,U12-type catalytic step 2 spliceosome
 GO:0071020,True,False,False,False,False,False,False,False,False,1,CC,post-spliceosomal complex
-GO:0071103,True,False,False,False,False,False,False,False,False,1,BP,DNA conformation change
-GO:0071459,False,False,False,False,False,False,False,False,True,1,BP,"protein localization to chromosome, centromeric region"
 GO:0071824,True,True,True,True,True,True,True,True,True,9,BP,protein-DNA complex organization
-GO:0071826,True,True,False,False,False,False,False,False,False,2,BP,protein-RNA complex organization
+GO:0071826,False,True,False,False,False,False,False,False,False,1,BP,protein-RNA complex organization
 GO:0071840,True,True,True,True,True,True,True,True,True,9,BP,cellular component organization or biogenesis
 GO:0072521,True,True,False,True,True,True,False,True,False,6,BP,purine-containing compound metabolic process
 GO:0072522,True,True,False,True,True,True,False,True,True,7,BP,purine-containing compound biosynthetic process
@@ -305,29 +302,29 @@ GO:0072593,False,False,False,True,True,True,False,False,False,3,BP,reactive oxyg
 GO:0090304,True,True,False,True,True,False,False,False,False,4,BP,nucleic acid metabolic process
 GO:0090407,True,True,False,False,False,False,False,False,False,2,BP,organophosphate biosynthetic process
 GO:0097371,True,True,True,True,True,True,True,False,False,7,MF,MDM2/MDM4 family protein binding
-GO:0097452,False,False,False,False,False,False,False,True,False,1,CC,GAIT complex
 GO:0097525,True,False,False,False,False,False,False,False,False,1,CC,spliceosomal snRNP complex
 GO:0097526,True,False,False,False,False,False,False,False,False,1,CC,spliceosomal tri-snRNP complex
-GO:0098542,False,True,True,True,True,True,True,True,True,8,BP,defense response to other organism
+GO:0098542,True,True,True,True,True,True,True,True,True,9,BP,defense response to other organism
 GO:0098554,True,True,True,True,True,True,True,False,False,7,CC,cytoplasmic side of endoplasmic reticulum membrane
 GO:0098556,True,True,True,True,True,True,True,True,True,9,CC,cytoplasmic side of rough endoplasmic reticulum membrane
-GO:0098796,True,True,True,True,True,True,True,True,True,9,CC,membrane protein complex
+GO:0098796,True,True,True,True,True,False,True,True,True,8,CC,membrane protein complex
 GO:0098798,True,False,False,False,False,False,False,False,False,1,CC,mitochondrial protein-containing complex
 GO:0098803,True,True,True,True,True,True,True,True,True,9,CC,respiratory chain complex
 GO:0098869,False,False,False,True,True,True,False,False,False,3,BP,cellular oxidant detoxification
 GO:0099572,True,True,False,True,True,True,True,True,True,8,CC,postsynaptic specialization
-GO:0110165,True,True,False,True,True,False,False,False,False,4,CC,cellular anatomical structure
+GO:0110165,True,True,False,True,False,False,False,False,False,3,CC,cellular anatomical structure
 GO:0120114,True,False,False,False,False,False,False,False,False,1,CC,Sm-like protein family complex
 GO:0140309,True,True,True,False,False,False,False,False,False,3,MF,unfolded protein holdase activity
 GO:0140311,False,True,False,True,False,False,False,False,False,2,MF,protein sequestering activity
+GO:0140313,False,True,False,False,False,False,False,False,False,1,MF,molecular sequestering activity
 GO:0140513,True,True,False,True,True,True,False,False,False,5,CC,nuclear protein-containing complex
-GO:0140546,False,True,True,True,True,True,True,True,True,8,BP,defense response to symbiont
+GO:0140546,True,True,True,True,True,True,True,True,True,9,BP,defense response to symbiont
 GO:0140678,False,True,False,True,False,False,False,False,False,2,MF,molecular function inhibitor activity
 GO:0140824,True,True,False,True,False,True,False,False,False,4,MF,thioredoxin-dependent peroxiredoxin activity
 GO:0141047,True,True,True,True,True,True,True,True,True,9,MF,molecular tag activity
 GO:1901135,True,True,False,False,False,False,False,False,False,2,BP,carbohydrate derivative metabolic process
 GO:1901137,True,True,False,True,False,False,False,True,False,4,BP,carbohydrate derivative biosynthetic process
-GO:1901293,True,True,False,True,True,False,False,True,False,5,BP,nucleoside phosphate biosynthetic process
+GO:1901293,True,True,False,True,True,True,False,True,False,6,BP,nucleoside phosphate biosynthetic process
 GO:1901739,True,True,True,True,True,True,True,True,True,9,BP,regulation of myoblast fusion
 GO:1901740,True,True,True,True,True,True,True,True,True,9,BP,negative regulation of myoblast fusion
 GO:1901796,True,True,True,True,True,True,True,False,True,8,BP,regulation of signal transduction by p53 class mediator
@@ -343,14 +340,15 @@ GO:1903094,False,False,False,False,False,False,False,True,False,1,BP,negative re
 GO:1903136,True,False,False,False,False,False,False,False,False,1,MF,cuprous ion binding
 GO:1903241,True,True,False,False,False,False,False,False,False,2,BP,U2-type prespliceosome assembly
 GO:1903561,True,True,True,True,True,True,True,True,True,9,CC,extracellular vesicle
-GO:1904813,True,True,False,True,True,True,False,False,False,5,CC,ficolin-1-rich granule lumen
+GO:1904813,True,True,False,True,False,True,False,False,False,4,CC,ficolin-1-rich granule lumen
 GO:1905906,True,False,False,False,False,False,False,False,False,1,BP,regulation of amyloid fibril formation
 GO:1905907,True,False,True,False,False,False,False,False,False,2,BP,negative regulation of amyloid fibril formation
 GO:1905913,False,True,False,True,False,False,False,False,False,2,BP,negative regulation of calcium ion export across plasma membrane
 GO:1990204,True,True,True,True,True,True,True,True,True,9,CC,oxidoreductase complex
 GO:1990351,True,True,True,True,True,True,True,True,True,9,CC,transporter complex
 GO:1990904,True,True,True,True,True,True,True,True,True,9,CC,ribonucleoprotein complex
-GO:1990948,True,True,True,True,True,True,True,False,False,7,MF,ubiquitin ligase inhibitor activity
+GO:1990948,True,True,True,True,True,True,True,False,True,8,MF,ubiquitin ligase inhibitor activity
 GO:2001233,False,False,False,False,False,True,False,False,False,1,BP,regulation of apoptotic signaling pathway
 GO:2001242,True,True,False,True,True,True,False,True,False,6,BP,regulation of intrinsic apoptotic signaling pathway
 GO:2001243,False,False,False,False,False,True,False,False,False,1,BP,negative regulation of intrinsic apoptotic signaling pathway
+GO:2001244,False,False,False,True,False,False,False,False,False,1,BP,positive regulation of intrinsic apoptotic signaling pathway

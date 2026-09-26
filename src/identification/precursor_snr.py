@@ -9,9 +9,10 @@ Question (reviewer): is the improved S/N shown for one example protein
 protein-specific effect?
 
 Approach:
-  - identifications  = FDR-confident PrSMs (GlobalQvalue <= 0.01) from the
-                       ProSightPD .tdReport, same rule as the other
-                       identification scripts. The .tdReport carries no
+  - identifications  = PrSMs of FDR-confident proteoforms (1% proteoform- and
+                       protein-level global FDR) from the ProSightPD .tdReport,
+                       same rule as the other identification scripts (see
+                       load_confident_proteoform_ids). The .tdReport carries no
                        quantitative tables, so the MS1 signal comes from
                        FLASHDeconv.
   - MS1 signal       = each identified proteoform is mapped onto the FLASHDeconv
@@ -70,8 +71,9 @@ from scipy import stats
 from physiochemical_stats import bh_adjust
 from proteoform_physiochemical_props import (DATA_DIR, DB, PRSM_QVALUE_MAX,
                                              TABLES_DIR, build_condition_meta,
-                                             load_annotation, savefig,
-                                             style_matplotlib)
+                                             load_annotation,
+                                             load_confident_proteoform_ids,
+                                             savefig, style_matplotlib)
 from thermo_noise import ScanPeaks, peak_snr, read_scans, top_charge_state_peak
 
 FLASHDECONV_DIR = DATA_DIR / "flashdeconv"
@@ -102,8 +104,8 @@ MATCH_COLUMNS = ["ChemicalProteoformId", "ObsIndex", "ObsMass", "ObsRT",
 
 
 def load_hits(con: sqlite3.Connection, file_ids: list[int]) -> pd.DataFrame:
-    """One row per FDR-confident hit: observed precursor mass + the retention-time
-    span of the scan(s) it was identified from."""
+    """One row per FDR-confident hit of a confident proteoform: observed precursor
+    mass + the retention-time span of the scan(s) it was identified from."""
     placeholders = ",".join("?" for _ in file_ids)
     q = f"""
         SELECT h.Id AS HitId, h.DataFileId, h.ChemicalProteoformId,
@@ -120,7 +122,9 @@ def load_hits(con: sqlite3.Connection, file_ids: list[int]) -> pd.DataFrame:
           AND h.DataFileId IN ({placeholders})
         GROUP BY h.Id
     """
-    return pd.read_sql_query(q, con, params=[PRSM_QVALUE_MAX, *file_ids])
+    hits = pd.read_sql_query(q, con, params=[PRSM_QVALUE_MAX, *file_ids])
+    confident = load_confident_proteoform_ids(con)
+    return hits[hits["ChemicalProteoformId"].isin(confident)].reset_index(drop=True)
 
 
 def load_observations(stem: str) -> pd.DataFrame:
