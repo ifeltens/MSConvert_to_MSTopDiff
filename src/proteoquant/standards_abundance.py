@@ -63,7 +63,7 @@ KEEP_CHARGES = {
 # Conditions in load order, single-protein preparations before the mixtures.
 COND_ORDER = ["400 ng alone", "600 ng alone", "400 ng in mix", "600 ng in mix"]
 
-FS_PANEL, FS_LABEL, FS_TICK, FS_LEGEND = 16, 11, 9.5, 9.5
+FS_PANEL, FS_LABEL, FS_TICK, FS_LEGEND = 18, 13, 11.5, 11.5
 DODGE = 0.18          # horizontal offset of the two cleanups within a condition
 JITTER = 0.055        # horizontal replicate scatter
 
@@ -193,7 +193,8 @@ def draw_panel(ax, sub: pd.DataFrame, y_floor: float) -> None:
                     color=color, lw=2.2, solid_capstyle="butt", zorder=4)
 
     ax.set_xticks(range(len(COND_ORDER)))
-    ax.set_xticklabels(COND_ORDER, fontsize=FS_TICK)
+    # load above preparation ("400 ng" / "alone") so the labels fit at FS_TICK
+    ax.set_xticklabels([c.replace("ng ", "ng\n", 1) for c in COND_ORDER], fontsize=FS_TICK)
     ax.set_yscale("log")
     ax.set_ylim(y_floor / 2.2, None)
     ax.tick_params(axis="y", labelsize=FS_TICK)
@@ -213,9 +214,7 @@ def make_figure(long: pd.DataFrame):
         positive = sub.loc[sub["abundance"] > 0, "abundance"]
         y_floor = positive.min() / 6 if len(positive) else 1.0
         draw_panel(ax, sub, y_floor)
-        kept = KEEP_CHARGES[desc]
-        ax.set_title(f"{protein}  (z{min(kept)}–z{max(kept)})",
-                     fontsize=FS_LABEL, fontweight="bold", pad=8)
+        ax.set_title(protein, fontsize=FS_LABEL, fontweight="bold", pad=8)
         ax.text(-0.14, 1.04, letter, transform=ax.transAxes, fontsize=FS_PANEL,
                 fontweight="bold", ha="left", va="bottom")
 
@@ -226,8 +225,9 @@ def make_figure(long: pd.DataFrame):
     handles.append(Line2D([], [], marker="o", ls="", markerfacecolor="none",
                           markeredgecolor="0.35", markersize=6,
                           label="no envelope fit"))
+    # inside panel B, in the empty space below the in-mix trypsinogen points
     axes[1].legend(handles=handles, fontsize=FS_LEGEND, frameon=False,
-                   loc="upper left", bbox_to_anchor=(1.01, 1.0))
+                   loc="lower right")
 
     fig.tight_layout()
     return fig
