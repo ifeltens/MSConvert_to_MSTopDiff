@@ -39,8 +39,8 @@ identification:
 	$(PY) src/identification/snr_manuscript_figures.py
 	$(PY) src/identification/bead_comparison.py
 
-# --- protein standards (needs data/proteoquant/ from ProteoQuant; see the
-#     protein-standards section of README.md) ---
+# --- protein standards (reads the tracked ProteoQuant tables in
+#     data/proteoquant/; see the protein-standards section of README.md) ---
 standards:
 	$(PY) src/proteoquant/standards_abundance.py
 	$(PY) src/proteoquant/standards_cleanup_test.py

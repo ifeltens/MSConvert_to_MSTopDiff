@@ -1,9 +1,9 @@
 # data/
 
 Input data for the analysis scripts. **Everything in this directory except
-`contamspot/` is git-ignored** — the files are large and are distributed
-through data repositories, not GitHub. Recreate this layout locally to run
-the scripts.
+`contamspot/` and the ProteoQuant CSV tables in `proteoquant/` is
+git-ignored** — the files are large and are distributed through data
+repositories, not GitHub. Recreate this layout locally to run the scripts.
 
 | Path | Contents | Source |
 | ---- | -------- | ------ |
@@ -13,7 +13,7 @@ the scripts.
 | `20250723_ifeltens_SP3_TDP_annotated_subsequence_2.tdReport` | ProSightPD identification report (SQLite) | ProSightPD search; **<ADD ACCESSION/DOI>** |
 | `go/` | Gene Ontology resources for `src/identification/go_enrichment.py` | see below |
 | `mzML_noise/` | MS1-only centroided mzML carrying the Orbitrap per-peak noise / baseline, for `src/identification/precursor_snr.py` | derive from `raw/` (below) |
-| `proteoquant/` | ProteoQuant quantification of the protein standards, plus `plots/` diagnostic figures | produced by ProteoQuant (below) |
+| `proteoquant/` | ProteoQuant quantification of the protein standards, plus `plots/` diagnostic figures | produced by ProteoQuant (below); the three summary CSVs are tracked |
 | `contamspot/contamspot_sds_0p5TFA.csv` | ContamSpot SDS dilution series in 0.5% TFA: `SDS %`, `Rep`, and the ImageJ ROI measurements `Area`, `Mean`, `IntDen`, `RawIntDen` | ImageJ measurement of the ContamSpot membrane |
 
 `mzML_noise/` is written by ThermoRawFileParser (1.4.0), one file per run:
@@ -61,6 +61,11 @@ study's 48 acquisitions is done by joining on `config/standards_design.csv`, not
 by staging a subset of the files, so `raw/` may hold runs the study does not use.
 ProteoQuant quantifies each acquisition independently, so which other files sit
 in the directory has no effect on the numbers.
+
+`standards_charge_states.csv`, `standards_summary.csv` and
+`standards_quant_matrix.csv` are tracked, so `make standards` runs without
+ProteoQuant or the raw files. `standards_xic_traces.csv` (~70 MB) and `plots/`
+(~40 MB) are not; rerun ProteoQuant to regenerate them.
 
 The sample-to-condition mapping lives in `config/experimental_design.csv`;
 the protein standards use `config/standards_design.csv` instead.

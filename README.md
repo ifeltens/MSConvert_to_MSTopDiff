@@ -16,9 +16,9 @@ analysis reproducible.
 │   ├── experimental_design.csv     # sample → cleanup/resuspension/include map
 │   ├── standards_design.csv        # protein standards: sample → cleanup/analyte/load
 │   └── myo_tryp_targets.csv        # ProteoQuant target list for those standards
-├── data/                           # all inputs — git-ignored; see data/README.md
+├── data/                           # inputs — mostly git-ignored; see data/README.md
 │   ├── raw/  mzML/  mzML_noise/  flashdeconv/  go/
-│   ├── proteoquant/                # ProteoQuant quantification of the standards
+│   ├── proteoquant/                # ProteoQuant quantification of the standards (CSVs tracked)
 │   ├── contamspot/                 # ContamSpot SDS dilution series (ImageJ)
 │   └── *.tdReport
 ├── src/
@@ -781,6 +781,9 @@ sequence, and because ProteoQuant keys its charge-state and XIC-trace outputs on
 trypsinogen 11.2–12.2 min.
 
 ### Running ProteoQuant
+
+The ProteoQuant CSV tables are tracked under `data/proteoquant/`, so this step
+is only needed to regenerate them or the XIC traces and diagnostic plots.
 
 Run it over all of `data/raw/`. ProteoQuant has no file-list option, and there is
 no reason to want one: selecting the study's acquisitions is the design file's
