@@ -110,3 +110,5 @@ dependencies:
   - zstd=1.5.7
   - pip:
       - scipy==1.18.0
+      - goatools==1.6.5
+      - pytest==9.1.1

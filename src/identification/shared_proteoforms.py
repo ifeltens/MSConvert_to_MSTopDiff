@@ -16,6 +16,8 @@ Conditions compared here (per user request):
 
 Decisions:
   - proteoform identity   = ChemicalProteoformId (sequence + mods + mass)
+  - identified             = 1% proteoform- and protein-level global FDR
+                             (load_confident_proteoform_ids)
   - per-condition score    = best (max) kelleher_negLog_pScore over that
                              proteoform's FDR-passing hits in that condition's
                              included file(s)
@@ -46,6 +48,8 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
 from matplotlib_venn import venn3
+
+from proteoform_physiochemical_props import load_confident_proteoform_ids
 
 # Repo layout: this script lives in src/identification/, so the project root is
 # two levels up. Inputs live under data/ and config/, outputs under results/.
@@ -100,8 +104,8 @@ def load_selected_files(con: sqlite3.Connection) -> pd.DataFrame:
 
 
 def load_per_file_scores(con: sqlite3.Connection, file_ids: list[int]) -> pd.DataFrame:
-    """One row per (ChemicalProteoformId, DataFileId): max negLog P-score across
-    that proteoform's FDR-passing hits in that file."""
+    """One row per (ChemicalProteoformId, DataFileId) for a confident proteoform:
+    max negLog P-score across that proteoform's FDR-passing hits in that file."""
     placeholders = ",".join("?" for _ in file_ids)
     q = f"""
         SELECT h.ChemicalProteoformId AS ChemicalProteoformId,
@@ -118,7 +122,9 @@ def load_per_file_scores(con: sqlite3.Connection, file_ids: list[int]) -> pd.Dat
         GROUP BY h.ChemicalProteoformId, h.DataFileId
     """
     params = [NEGLOG_PSCORE_SCORETYPE_ID, PRSM_QVALUE_MAX, *file_ids]
-    return pd.read_sql_query(q, con, params=params)
+    scores = pd.read_sql_query(q, con, params=params)
+    confident = load_confident_proteoform_ids(con)
+    return scores[scores["ChemicalProteoformId"].isin(confident)].reset_index(drop=True)
 
 
 def load_annotation(con: sqlite3.Connection) -> pd.DataFrame:

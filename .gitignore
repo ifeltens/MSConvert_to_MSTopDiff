@@ -24,8 +24,16 @@ Thumbs.db
 
 # Large input data (user-supplied; see data/README.md). Raw/mzML go to a
 # proteomics repository (PRIDE/MassIVE), not git; the .tdReport is too large.
+# The small ContamSpot measurements and ProteoQuant summary tables are tracked;
+# the ProteoQuant XIC traces and HTML plots are not.
 /data/*
 !/data/README.md
+!/data/contamspot/
+!/data/proteoquant/
+/data/proteoquant/*
+!/data/proteoquant/standards_charge_states.csv
+!/data/proteoquant/standards_summary.csv
+!/data/proteoquant/standards_quant_matrix.csv
 *.tdReport
 
 # Final figures (results/figures/) and the small summary/stat tables under
@@ -36,3 +44,10 @@ Thumbs.db
 /results/tables/shared_proteoforms_wide.csv
 /results/tables/identification_membership.csv
 /results/tables/mstopdiff_peaks_annotated.csv
+/results/tables/precursor_snr_matched.csv
+
+# Manuscript drafts (kept outside version control)
+/manuscript/
+
+# Test / tool caches
+.pytest_cache/
